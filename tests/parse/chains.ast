@@ -1,0 +1,17 @@
+(fun chains() {
+  (val x = (call (. (call (. (call (. items filter) [(lambda(v: u8) : bool {
+    => (return (gt v 3))
+  })]) map) [double]) len) []))
+  (val y = (?: (?. opt field) 0))
+  (val total = (add (add 1 2) 3))
+  (val call = (call long_function [first, second, named: third]))
+  (val arr = [1, 2, 3])
+  (if a {
+    => (call b [])
+  } else {
+    => (call c [])
+  })
+  (val r = (catch (call f []) {
+    => 0
+  }))
+})

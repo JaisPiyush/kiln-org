@@ -1,0 +1,13 @@
+fun divmod(a: u32, b: u32): Pair {
+    return (a / b, a % b)
+}
+
+fun tuples() {
+    val (q, r) = divmod(7, 2)
+    var (x, y, z) = triple()
+    val t = (1, 2, 3,)
+    val single = (1,)
+    val grouped = (1 + 2) * 3
+    val pair: (u8) -> bool = fun(v: u8): bool { return v > 0 }
+    val cb = fun() { led.toggle() }
+}

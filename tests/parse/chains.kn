@@ -1,0 +1,31 @@
+fun chains() {
+    val x = items
+        .filter(fun(v: u8): bool { return v > 3 })
+        .map(double)
+        .len()
+    val y = opt
+        ?.field
+        ?: 0
+    val total = 1 +
+        2 +
+        3
+    val call = long_function(
+        first,
+        second,
+        named: third,
+    )
+    val arr = [
+        1,
+        2,
+        3,
+    ]
+    if a {
+        b()
+    }
+    else {
+        c()
+    }
+    val r = f() catch {
+        0
+    }
+}

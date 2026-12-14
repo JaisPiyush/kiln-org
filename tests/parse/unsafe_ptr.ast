@@ -1,0 +1,8 @@
+(fun raw(p: MutPtr<u32>, c: CString) {
+  (unsafe {
+    (val v = (call (. p read) []))
+    => (call (. p write) [(add v 1)])
+  })
+  (call c_func [&buf, &out])
+  (val s = c"ext")
+})

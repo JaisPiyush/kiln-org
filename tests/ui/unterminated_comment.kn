@@ -1,0 +1,2 @@
+/* never closed   //~ ERROR E0001
+fun f() {}

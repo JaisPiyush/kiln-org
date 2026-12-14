@@ -1,0 +1,12 @@
+fun anon() {
+    val u = Uart(p.USART2, tx, rx, baud: 9600.baud)
+    ch.configure(.{ width: .bits16, circular: true })
+    val cfg = .{ baud: 9600, parity }
+    val empty = .{}
+    val multi = .{
+        a: 1,
+        b: 2
+    }
+    val mode: Mode = .Idle
+    set_mode(.Run)
+}

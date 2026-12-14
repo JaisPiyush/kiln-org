@@ -1,0 +1,6 @@
+// A line comment
+/// A doc comment for the function below.
+/* block /* nested */ still a comment */
+fun documented() { // trailing
+    /* inline */ val x = 1 /* mid */ + 2
+}

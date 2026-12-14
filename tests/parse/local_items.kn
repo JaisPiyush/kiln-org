@@ -1,0 +1,8 @@
+fun outer(): u8 {
+    fun inner(x: u8): u8 { return x + 1 }
+    struct Local { a: u8 }
+    enum E { A, B }
+    @inline
+    fun decorated() {}
+    return inner(1)
+}

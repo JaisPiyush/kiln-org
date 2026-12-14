@@ -3,5 +3,20 @@
 version = 4
 
 [[package]]
-name = "kiln-core"
+name = "kiln-cli"
 version = "0.1.0"
+dependencies = [
+ "kiln-diag",
+ "kiln-syntax",
+]
+
+[[package]]
+name = "kiln-diag"
+version = "0.1.0"
+
+[[package]]
+name = "kiln-syntax"
+version = "0.1.0"
+dependencies = [
+ "kiln-diag",
+]

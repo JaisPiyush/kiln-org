@@ -1,0 +1,13 @@
+fun slices(buf: Slice<u8>): u8 {
+    val head = buf[0]
+    val mid = buf[2..<8]
+    val inc = buf[2..8]
+    val pre = buf[..4]
+    val pre2 = buf[..<4]
+    val post = buf[1..]
+    val all = buf[..]
+    val dyn = buf[a + 1..<b * 2]
+    for i in 0..n { }
+    val r = 0..<10
+    return buf[buf.len - 1]
+}

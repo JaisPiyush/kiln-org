@@ -1,0 +1,16 @@
+(fun divmod(a: u32, b: u32) : Pair {
+  => (return (tuple (div a b) (rem a b)))
+})
+(fun tuples() {
+  (val (q, r) = (call divmod [7, 2]))
+  (var (x, y, z) = (call triple []))
+  (val t = (tuple 1 2 3))
+  (val single = (tuple 1))
+  (val grouped = (mul ((add 1 2)) 3))
+  (val pair: (u8) -> bool = (lambda(v: u8) : bool {
+    => (return (gt v 0))
+  }))
+  (val cb = (lambda() {
+    => (call (. led toggle) [])
+  }))
+})

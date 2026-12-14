@@ -1,0 +1,17 @@
+(fun u32.bit(n: u5) : bool {
+  => (return (eq (bitand ((shr self n)) 1) 1))
+})
+(fun Array.sum() : u32 {
+  (var s: u32 = 0)
+  (for v in self {
+    (assign Add s v)
+  })
+  => (return s)
+})
+(extension u8
+  (fun is_ascii() : bool {
+    => (return (lt self 128))
+  }))
+(fun main() {
+  (val b = (call (. 5 bit) [0]))
+})

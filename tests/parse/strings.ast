@@ -1,0 +1,12 @@
+(fun strings(t: q16.16, n: u32) {
+  (call (. log info) ["temp {t:.2}, n = {n:08b}"])
+  (call (. log info) ["braces {literal} and {(add n 1)} and {(?: t 0)}"])
+  (call (. log info) ["call {(call f [a, b: 2])} and index {(slice buf 1 ..< 3)} and {(lock presses)}"])
+  (call (. log info) ["nested {(call g ["inner {n}"])}"])
+  (val raw = """line one\n  indented""")
+  (val c = c"ello\0")
+  (val ch = 'x')
+  (val esc = '\n')
+  (val esc2 = "tab\there 😀 A quote \" brace { }")
+  (val chbrace = "{'}'}")
+})

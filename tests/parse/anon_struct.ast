@@ -1,0 +1,9 @@
+(fun anon() {
+  (val u = (call Uart [(. p USART2), tx, rx, baud: (. 9600 baud)]))
+  (call (. ch configure) [.{width: .bits16, circular: true}])
+  (val cfg = .{baud: 9600, parity})
+  (val empty = .{})
+  (val multi = .{a: 1, b: 2})
+  (val mode: Mode = .Idle)
+  => (call set_mode [.Run])
+})

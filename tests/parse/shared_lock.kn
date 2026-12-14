@@ -1,0 +1,20 @@
+app Counter {
+    shared var ticks: u32 = 0
+    shared var samples: RingBuffer(u16, 64)
+
+    @interrupt(EXTI0, priority: 2)
+    on interrupt(TIM2, priority: 3) {
+        ticks += 1
+        lock samples { samples.push(read()) }
+    }
+
+    after 30.s {
+        log.info("thirty seconds")
+    }
+
+    task main(p: Peripherals) {
+        val n = lock ticks
+        val len = lock samples { samples.len() }
+        on rx(uart) { handle(&router) }
+    }
+}

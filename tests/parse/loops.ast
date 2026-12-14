@@ -1,0 +1,31 @@
+(fun loops(buf: Slice<u8>, opt: u16?) : u32 {
+  (var total: u32 = 0)
+  (for i in (..< 0 (. buf len)) {
+    (assign Add total (as (index buf i) u32))
+  })
+  (for (i, b) in (call (. buf enumerate) []) {
+    (assign Add total (mul i b))
+  })
+  (outer@ loop {
+    (inner@ while (lt total 100) {
+      (assign Add total 1)
+      (if (eq total 50) {
+        => (continue@outer)
+      })
+      => (if (eq total 99) {
+        => (break@outer)
+      })
+    })
+    => (break)
+  })
+  (loop (max: 8) {
+    (assign Sub total 1)
+  })
+  (while val v = opt {
+    (assign Add total v)
+  })
+  (val last = (loop {
+    => (break 7)
+  }))
+  => (return total)
+})

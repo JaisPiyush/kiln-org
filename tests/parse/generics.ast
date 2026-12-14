@@ -1,0 +1,20 @@
+(type Handles = Queue<Handle<Packet>>)
+(type Pool8<T> = Pool<T, 8>)
+(struct Buffer
+  (field data: Array<u8, 64>)
+  (field pins: Pin<PA5, Output>)
+  (field ring: RingBuffer(u16, 64))
+  (field next: Ptr<u8>?))
+(fun use_generics() {
+  (val a = (call make<u8> [3]))
+  (val b = (call Pool<Packet, 8> [4]))
+  (val c = (call Pool<Packet, (mul N 2)> []))
+  (val d = (call (. x get<u16>) []))
+  (val cmp = (lt a b))
+  (val cmp2 = (and (lt i n) (gt n 0)))
+  (val q: Queue<Handle<Packet>> = (call Queue []))
+  (val sh = (shr x 2))
+  => (if (lt a b) {
+    => (return)
+  })
+})

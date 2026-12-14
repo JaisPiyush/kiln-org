@@ -1,0 +1,14 @@
+app Net {
+    task main(p: Peripherals): !void {
+        loop {
+            select {
+                await uart.recv() -> {
+                    log.info("rx")
+                }
+                await timer.wait(1.s) -> log.warn("timeout")
+            }
+            await 500.ms
+            val x = try await sensor.read()
+        }
+    }
+}

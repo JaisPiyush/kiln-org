@@ -1,0 +1,15 @@
+fun strings(t: q16.16, n: u32) {
+    log.info("temp {t:.2}, n = {n:08b}")
+    log.info("braces {{literal}} and {n + 1} and {t ?: 0}")
+    log.info("call {f(a, b: 2)} and index {buf[1..<3]} and {lock presses}")
+    log.info("nested {g("inner {n}")}")
+    val raw = """
+        line one
+          indented
+        """
+    val c = c"hello\0"
+    val ch = 'x'
+    val esc = '\n'
+    val esc2 = "tab\there \u{1F600} \x41 quote \" brace \{ \}"
+    val chbrace = "{'}'}"
+}

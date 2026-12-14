@@ -1,0 +1,22 @@
+(comptime {
+  (val table = (call build_table [256]))
+})
+(val CRC_TABLE = (comptime (call make_crc_table [3988292384])))
+(fun RingBuffer(comptime T: type, comptime N: usize) : type {
+  => (return (struct
+    (field items: Array<T, N>)
+    (field head: usize = 0)
+    (mut fun push(v: T) {
+      (assign Assign (index items head) v)
+      (assign Assign head (rem ((add head 1)) N))
+    })))
+})
+(fun fill<comptime N: usize>(buf: inout Array<u8, N>) {
+  => (for i in (..< 0 N) {
+    (assign Assign (index buf i) (comptime {
+      => (as N u8)
+    }))
+  })
+})
+(static mut counter: u32 = 0)
+(static LIMIT: u8 = 10)

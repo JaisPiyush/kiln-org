@@ -1,0 +1,2 @@
+val s = "abc   //~ ERROR E0001
+val t = 1

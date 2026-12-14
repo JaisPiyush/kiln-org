@@ -1,0 +1,28 @@
+(app Events
+  (task main(p: Peripherals) {
+    (var count: u32 = 0)
+    (@debounce((. 20 ms)) on (call rise [(. p PB0)]) {
+      (assign Add count 1)
+    })
+    (on (call fall [(. p PB1)]) {
+      (assign Assign count 0)
+    })
+    (every (. 1 s) {
+      => (call (. log info) ["count {count}"])
+    })
+    (after (. 5 s) {
+      (assign Assign count 100)
+    })
+    (assign Assign count (add count 1))
+    (assign Shl count 1)
+    (assign Shr count 1)
+    (assign And count 255)
+    (assign Or count 1)
+    (assign Xor count 2)
+    (assign Rem count 7)
+    (assign Div count 2)
+    (assign Mul count 3)
+    (assign Sub count 1)
+    (assign Assign (index buf 0) 1)
+    (assign Assign (. self x) 2)
+  }))

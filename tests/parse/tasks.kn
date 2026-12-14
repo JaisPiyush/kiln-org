@@ -1,0 +1,15 @@
+app Multi {
+    shared var flag: bool = false
+
+    task producer(p: Peripherals) {
+        loop { await 1.s }
+    }
+
+    task consumer(q: Queue<Handle<Packet>>): !void {
+        loop { await q.recv() }
+    }
+
+    fun helper(): u8 { return 1 }
+    val LIMIT = 10
+    struct State { n: u8 }
+}

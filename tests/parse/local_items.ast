@@ -1,0 +1,10 @@
+(fun outer() : u8 {
+  (fun inner(x: u8) : u8 {
+    => (return (add x 1))
+  })
+  (struct Local
+    (field a: u8))
+  (enum E [A, B])
+  @inline (fun decorated() {})
+  => (return (call inner [1]))
+})

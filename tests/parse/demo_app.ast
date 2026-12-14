@@ -1,0 +1,20 @@
+(import board.stm32f411 {BUTTON, Peripherals})
+(import drivers.bmp280 {Bmp280, SensorError})
+(app Demo
+  (shared var presses: u32 = 0)
+  (@debounce((. 20 ms)) on (call rise [BUTTON]) {
+    (assign Add presses 1)
+  })
+  (task main(p: Peripherals) : !void {
+    (var led = (call (. (. p PA5) into_output) []))
+    (var sensor = (call Bmp280 [bus: (call I2c [(. p I2C1), (. 400 kHz)])]))
+    (try (call (. sensor init) []))
+    (every (. 500 ms) {
+      (call (. led toggle) [])
+      (val t = (catch (call (. sensor temperature) []) e {
+        (call (. log warn) ["sensor: {e}"])
+        => (return)
+      }))
+      => (call (. log info) ["temp {t}, presses {(lock presses)}"])
+    })
+  }))

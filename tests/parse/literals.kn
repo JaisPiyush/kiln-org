@@ -1,0 +1,18 @@
+val period = 500.ms
+val baud = 115200.baud
+val vdd = 3.3.V
+val clock = 48.MHz
+val big = 0xFFFF_FFFF
+val mask = 0b1010_0101
+val perm = 0o755
+val f1 = 1.5
+val f2 = 2.5e-3
+val f3 = 1e6
+val sci = 6.02E+23
+
+fun sat(a: u8, b: u8): u8 {
+    var x = a +| b
+    x -|= 3
+    val y = a *| b
+    return x -| y
+}

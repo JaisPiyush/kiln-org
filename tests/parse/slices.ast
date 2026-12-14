@@ -1,0 +1,13 @@
+(fun slices(buf: Slice<u8>) : u8 {
+  (val head = (index buf 0))
+  (val mid = (slice buf 2 ..< 8))
+  (val inc = (slice buf 2 .. 8))
+  (val pre = (slice buf _ .. 4))
+  (val pre2 = (slice buf _ ..< 4))
+  (val post = (slice buf 1 .. _))
+  (val all = (slice buf _ .. _))
+  (val dyn = (slice buf (add a 1) ..< (mul b 2)))
+  (for i in (.. 0 n) {})
+  (val r = (..< 0 10))
+  => (return (index buf (sub (. buf len) 1)))
+})

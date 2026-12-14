@@ -1,0 +1,2 @@
+val x = 99999999999999999999   //~ ERROR E0003
+val y = 0xZZ   //~ ERROR E0003

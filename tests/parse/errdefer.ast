@@ -1,0 +1,13 @@
+(fun start_capture(ch: inout DmaChannel, buf: consuming Array<u16, 256>) : !void {
+  (call (. ch enable) [])
+  (errdefer (call (. ch disable) []))
+  (try (call (. ch configure) [.{width: .bits16, circular: true}]))
+  => (try (call (. ch start) [buf]))
+})
+(fun cleanup(r: inout Router) {
+  (defer {
+    (call (. r release) [])
+    => (call (. log info) ["done"])
+  })
+  => (call (. r run) [&r])
+})

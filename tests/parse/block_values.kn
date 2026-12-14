@@ -1,0 +1,15 @@
+fun block_values(t: i16): u8 {
+    val a = {
+        val inner = 1
+        inner + 1
+    }
+    val b = if t > 0 { 1 } else { 2 }
+    val c = when t { 0 -> 1, else -> 2 }
+    val d = { 5 }
+    helper(a, b, c, d)
+}
+
+fun unit_block() {
+    { foo(); }
+    { foo(); bar() }
+}

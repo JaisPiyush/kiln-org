@@ -1,0 +1,21 @@
+type Handles = Queue<Handle<Packet>>
+type Pool8<T> = Pool<T, 8>
+
+struct Buffer {
+    data: Array<u8, 64>
+    pins: Pin<PA5, Output>
+    ring: RingBuffer(u16, 64)
+    next: Ptr<u8>?
+}
+
+fun use_generics() {
+    val a = make<u8>(3)
+    val b = Pool<Packet, 8>(4)
+    val c = Pool<Packet, N * 2>()
+    val d = x.get<u16>()
+    val cmp = a < b
+    val cmp2 = i < n && n > 0
+    val q: Queue<Handle<Packet>> = Queue()
+    val sh = x >> 2
+    if a < b { return }
+}

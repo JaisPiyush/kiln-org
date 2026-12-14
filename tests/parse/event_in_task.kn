@@ -1,0 +1,22 @@
+app Events {
+    task main(p: Peripherals) {
+        var count: u32 = 0
+        @debounce(20.ms)
+        on rise(p.PB0) { count += 1 }
+        on fall(p.PB1) { count = 0 }
+        every 1.s { log.info("count {count}") }
+        after 5.s { count = 100 }
+        count = count + 1
+        count <<= 1
+        count >>= 1
+        count &= 0xFF
+        count |= 1
+        count ^= 2
+        count %= 7
+        count /= 2
+        count *= 3
+        count -= 1
+        buf[0] = 1
+        self.x = 2
+    }
+}

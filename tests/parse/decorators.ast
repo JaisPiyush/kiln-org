@@ -1,0 +1,11 @@
+@decorator (fun counted(f: Fn) : Fn {
+  => (return f)
+})
+@stack(max: (. 2 KB)) @export (fun handler() {})
+@packed (struct Header
+  @offset(0) (field magic: u16)
+  @offset(2) private (field len: u8)
+  (field flags: u8 = 0))
+(enum Reg [@reset(0) Ctrl, @reset(1) Status = 4])
+(fun with_param(@unused x: u8, @hint("fast") y: u8) {})
+@hal.export private (fun secret() {})

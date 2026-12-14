@@ -1,0 +1,14 @@
+fun start_capture(ch: inout DmaChannel, buf: consuming Array<u16, 256>): !void {
+    ch.enable()
+    errdefer ch.disable()                    // only if a later step fails
+    try ch.configure(.{ width: .bits16, circular: true })
+    try ch.start(buf)
+}
+
+fun cleanup(r: inout Router) {
+    defer {
+        r.release()
+        log.info("done")
+    }
+    r.run(&r)
+}

@@ -1,0 +1,2 @@
+fun f() {}
+import a.b   //~ ERROR E0105

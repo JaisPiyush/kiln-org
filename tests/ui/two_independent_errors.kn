@@ -1,0 +1,5 @@
+fun f() {
+    val = 1   //~ ERROR E0101
+    val ok = 2
+    val = 3   //~ ERROR E0101
+}

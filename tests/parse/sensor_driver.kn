@@ -1,0 +1,18 @@
+import hal.i2c.{I2c, I2cError}
+
+error SensorError { NotFound, Bus(I2cError) }   // try turns an I2cError into Bus(…)
+
+struct Bmp280<B: I2c> {
+    bus: B
+    addr: u7 = 0x76                       // arbitrary-width integers: an I2C address is 7 bits
+
+    mut fun init(): SensorError!void {    // methods live inside the struct; fields are in scope
+        val id = try bus.read_reg(addr, 0xD0)
+        if id != 0x58 { return error.NotFound }
+    }
+
+    mut fun temperature(): SensorError!q16.16 {   // native fixed-point type
+        val raw = try bus.read_u24_be(addr, 0xFA)
+        return compensate(raw)
+    }
+}

@@ -1,0 +1,27 @@
+(fun block_values(t: i16) : u8 {
+  (val a = {
+    (val inner = 1)
+    => (add inner 1)
+  })
+  (val b = (if (gt t 0) {
+    => 1
+  } else {
+    => 2
+  }))
+  (val c = (when t
+    0 -> 1
+    else -> 2))
+  (val d = {
+    => 5
+  })
+  => (call helper [a, b, c, d])
+})
+(fun unit_block() {
+  {
+    (call foo [])
+  }
+  => {
+    (call foo [])
+    => (call bar [])
+  }
+})

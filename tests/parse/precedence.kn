@@ -1,0 +1,13 @@
+fun precedence(reg: u32, mask: u32, a: i32, b: i32) {
+    val z = reg & mask == 0
+    val m = a + b * 2 - 1
+    val s = a << 2 + 1
+    val x = a | b ^ a & b
+    val l = a < b && b < 10 || a == 3
+    val n = -a as u8
+    val t = try f() as u8
+    val u = !done && ~bits != 0
+    val r = a + 1..<b * 2
+    val cond = a as u16 < b as u16
+    val c2 = x as Array<u8, 4>
+}

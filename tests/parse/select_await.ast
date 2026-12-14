@@ -1,0 +1,12 @@
+(app Net
+  (task main(p: Peripherals) : !void {
+    => (loop {
+      (select
+        await (call (. uart recv) []) -> {
+          => (call (. log info) ["rx"])
+        }
+        await (call (. timer wait) [(. 1 s)]) -> (call (. log warn) ["timeout"]))
+      (await (. 500 ms))
+      (val x = (try (await (call (. sensor read) []))))
+    })
+  }))

@@ -1,0 +1,8 @@
+import board.rp2040.Peripherals
+
+app Blinky {
+    task main(p: Peripherals) {
+        var led = p.GP25.into_output()      // GP25 can no longer be used as anything else
+        every 500.ms { led.toggle() }        // core sleeps between ticks
+    }
+}

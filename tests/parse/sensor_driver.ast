@@ -1,0 +1,15 @@
+(import hal.i2c {I2c, I2cError})
+(error SensorError [NotFound, Bus(I2cError)])
+(struct Bmp280<B: I2c>
+  (field bus: B)
+  (field addr: u7 = 118)
+  (mut fun init() : SensorError!void {
+    (val id = (try (call (. bus read_reg) [addr, 208])))
+    => (if (ne id 88) {
+      => (return error.NotFound)
+    })
+  })
+  (mut fun temperature() : SensorError!q16.16 {
+    (val raw = (try (call (. bus read_u24_be) [addr, 250])))
+    => (return (call compensate [raw]))
+  }))

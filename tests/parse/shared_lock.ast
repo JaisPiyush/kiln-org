@@ -1,0 +1,21 @@
+(app Counter
+  (shared var ticks: u32 = 0)
+  (shared var samples: RingBuffer(u16, 64))
+  (@interrupt(EXTI0, priority: 2) on (call interrupt [TIM2, priority: 3]) {
+    (assign Add ticks 1)
+    => (lock samples {
+      => (call (. samples push) [(call read [])])
+    })
+  })
+  (after (. 30 s) {
+    => (call (. log info) ["thirty seconds"])
+  })
+  (task main(p: Peripherals) {
+    (val n = (lock ticks))
+    (val len = (lock samples {
+      => (call (. samples len) [])
+    }))
+    (on (call rx [uart]) {
+      => (call handle [&router])
+    })
+  }))

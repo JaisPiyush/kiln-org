@@ -1,0 +1,8 @@
+fun raw(p: MutPtr<u32>, c: CString) {
+    unsafe {
+        val v = p.read()
+        p.write(v + 1)
+    }
+    c_func(&buf, &out)
+    val s = c"text"
+}

@@ -1,0 +1,8 @@
+fun largest<T: Ord, U>(a: T, b: U): T where T: Copy + Clone, U: Show {
+    return a
+}
+
+fun declared_only(x: u8): u8;
+
+@intrinsic
+fun wfi();

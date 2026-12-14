@@ -1,0 +1,15 @@
+import board.rp2040.Peripherals
+import hal.i2c.{I2c, I2cError as BusError}
+import c "ff.h" as fatfs {
+    define FF_USE_LFN = 1
+    include "vendor/fatfs"
+    wrap f_mount -> FsError { .FR_OK -> ok, .FR_NOT_READY -> error.NotReady }
+}
+import c "pico/stdlib.h" as pico
+import svd "STM32F411.svd" as chip { patch "patches/stm32f411.yaml" }
+import cpp "tflite/micro.h" as tflite
+import a.b.c as abc
+
+fun main() {
+    pico.gpio_init(25)
+}

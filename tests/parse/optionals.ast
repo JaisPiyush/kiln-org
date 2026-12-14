@@ -1,0 +1,22 @@
+(fun optionals(a: u16?, p: Packet?, q: u16??) {
+  (val x = (?: a 0))
+  (val y = (?: (?. p len) 0))
+  (val z = (?: (?. (?. p hdr) id) 1))
+  (if val v = a {
+    => (call use [v])
+  } else (if val w = q {
+    => (call use [w])
+  } else {
+    => (call use [0])
+  }))
+  (val n: u8? = null)
+  (val chained = (?: a (?: b 3)))
+  (val e = (catch (call risky []) 0))
+  (val f = (catch (call risky []) e {
+    => (return)
+  }))
+  (val g = (catch (call risky []) (return error.Bad)))
+  (val h = (catch (call risky []) {
+    => 0
+  }))
+})

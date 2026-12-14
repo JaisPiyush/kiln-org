@@ -1,0 +1,1 @@
+struct S { mut x: u8 }   //~ ERROR E0101

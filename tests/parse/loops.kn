@@ -1,0 +1,25 @@
+fun loops(buf: Slice<u8>, opt: u16?): u32 {
+    var total: u32 = 0
+    for i in 0..<buf.len {
+        total += buf[i] as u32
+    }
+    for (i, b) in buf.enumerate() {
+        total += i * b
+    }
+    outer@ loop {
+        inner@ while total < 100 {
+            total += 1
+            if total == 50 { continue@outer }
+            if total == 99 { break@outer }
+        }
+        break
+    }
+    loop(max: 8) {
+        total -= 1
+    }
+    while val v = opt {
+        total += v
+    }
+    val last = loop { break 7 }
+    return total
+}

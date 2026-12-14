@@ -1,0 +1,32 @@
+(enum Mode : u8 [Idle = 0, Run = 1, Fault = 255])
+(enum Shape [Circle(u16), Rect(u16, u16), Empty])
+(fun classify(t: i16) : Mode {
+  => (return (when _
+     if (gt t 80) -> .Fault
+     if (lt t 5) -> .Idle
+    else -> .Run))
+})
+(fun describe(s: Shape) : u16 {
+  => (return (when s
+    .Circle(r) -> (mul (mul r r) 3)
+    .Rect(w, h) -> (mul w h)
+    .Empty -> 0))
+})
+(fun byte_kind(b: u8) : u8 {
+  => (when b
+    0..31, 127 -> (return 1)
+    'a'..'z' -> (return 2)
+    0..<10 if (ne b 5) -> (return 3)
+    _ -> (return 0))
+})
+(fun fs_result(r: FsResult) : bool {
+  => (return (when r
+    FsResult.Ok -> true
+    error.NotFound -> false
+    null -> false
+    (a, b) -> (eq a b)
+    else -> {
+      (call (. log warn) ["unexpected"])
+      => false
+    }))
+})

@@ -1,0 +1,13 @@
+(fun precedence(reg: u32, mask: u32, a: i32, b: i32) {
+  (val z = (eq (bitand reg mask) 0))
+  (val m = (sub (add a (mul b 2)) 1))
+  (val s = (shl a (add 2 1)))
+  (val x = (bitor a (bitxor b (bitand a b))))
+  (val l = (or (and (lt a b) (lt b 10)) (eq a 3)))
+  (val n = (as (neg a) u8))
+  (val t = (as (try (call f [])) u8))
+  (val u = (and (not done) (ne (bitnot bits) 0)))
+  (val r = (..< (add a 1) (mul b 2)))
+  (val cond = (lt (as a u16) (as b u16)))
+  (val c2 = (as x Array<u8, 4>))
+})

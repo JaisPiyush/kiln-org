@@ -1,0 +1,12 @@
+(struct Pin<P, M>
+  (field id: u8)
+  (consuming fun into_output() : Pin<P, Output> {
+    => (return (call Pin [id: id]))
+  })
+  (consuming fun into_input() : Pin<P, Input> {
+    => (return (call Pin [id: id]))
+  })
+  (mut fun toggle() {
+    => (call set [(not (call read []))])
+  }))
+(fun take(p: consuming Pin<PA2, Input>, q: inout Pin<PA3, Output>, r: Pin<PA4, Output>) {})

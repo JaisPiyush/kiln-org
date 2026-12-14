@@ -1,0 +1,30 @@
+(interface I2c
+  (fun read_reg(addr: u7, reg: u8) : I2cError!u8 ;)
+  (mut fun write_reg(addr: u7, reg: u8, value: u8) : I2cError!void ;)
+  (fun probe(addr: u7) : bool {
+    => (return (call (. (call read_reg [addr, 0]) is_ok) []))
+  }))
+(interface Spi<W> : Bus + Closeable
+  (fun transfer(w: W) : W ;))
+(struct SoftI2c : I2c
+  (field sda: Pin<PA1, Output>)
+  (field scl: Pin<PA2, Output>)
+  (fun read_reg(addr: u7, reg: u8) : I2cError!u8 {
+    => (return 0)
+  })
+  (mut fun write_reg(addr: u7, reg: u8, value: u8) : I2cError!void {}))
+(extension Bmp280
+  (fun id() : u8 {
+    => (return 88)
+  }))
+(extension Gpio : Toggle
+  (mut fun toggle() {
+    => (call set [(not (call get []))])
+  }))
+(extension Wrapper<T: Copy> : Show
+  (fun show() : u8 {
+    => (return 0)
+  }))
+(fun poll(dev: any I2c, f: (u8) -> bool, g: (u8, u16) -> Slice<u8>) : bool {
+  => (return (call f [(?: (call (. dev read_reg) [118, 0]) 0)]))
+})

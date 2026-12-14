@@ -1,0 +1,18 @@
+(app Multi
+  (shared var flag: bool = false)
+  (task producer(p: Peripherals) {
+    => (loop {
+      => (await (. 1 s))
+    })
+  })
+  (task consumer(q: Queue<Handle<Packet>>) : !void {
+    => (loop {
+      => (await (call (. q recv) []))
+    })
+  })
+  (fun helper() : u8 {
+    => (return 1)
+  })
+  (val LIMIT = 10)
+  (struct State
+    (field n: u8)))

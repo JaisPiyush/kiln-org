@@ -1,0 +1,20 @@
+union Word {
+    raw: u32
+    bytes: Array<u8, 4>
+}
+
+private val SECRET = 42
+
+struct Config {
+    private baud: u32 = 9600
+    const_like: u8 = 1
+
+    struct Inner { x: u8 }
+    enum Kind { A, B }
+    val LIMIT = 10
+    type Alias = u8
+}
+
+fun read_word(w: Word): u32 {
+    return unsafe { w.raw }
+}

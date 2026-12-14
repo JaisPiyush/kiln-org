@@ -1,0 +1,45 @@
+enum Mode: u8 { Idle = 0, Run = 1, Fault = 0xFF }
+
+enum Shape {
+    Circle(u16),
+    Rect(u16, u16),
+    Empty,
+}
+
+fun classify(t: i16): Mode {
+    return when {
+        t > 80 -> .Fault
+        t < 5 -> .Idle
+        else -> .Run
+    }
+}
+
+fun describe(s: Shape): u16 {
+    return when s {
+        .Circle(r) -> r * r * 3
+        .Rect(w, h) -> w * h
+        .Empty -> 0
+    }
+}
+
+fun byte_kind(b: u8): u8 {
+    when b {
+        0x00..0x1F, 0x7F -> return 1
+        'a'..'z' -> return 2
+        0..<10 if b != 5 -> return 3
+        _ -> return 0
+    }
+}
+
+fun fs_result(r: FsResult): bool {
+    return when r {
+        FsResult.Ok -> true
+        error.NotFound -> false
+        null -> false
+        (a, b) -> a == b
+        else -> {
+            log.warn("unexpected")
+            false
+        }
+    }
+}

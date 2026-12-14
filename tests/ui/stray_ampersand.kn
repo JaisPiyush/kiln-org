@@ -1,0 +1,4 @@
+fun f(a: u8) {
+    val x = &a   //~ ERROR E0104
+    g(&a)
+}

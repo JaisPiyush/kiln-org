@@ -1,0 +1,13 @@
+struct Pin<P, M> {
+    id: u8
+
+    consuming fun into_output(): Pin<P, Output> {
+        return Pin(id: id)
+    }
+
+    consuming fun into_input(): Pin<P, Input> { return Pin(id: id) }
+
+    mut fun toggle() { set(!read()) }
+}
+
+fun take(p: consuming Pin<PA2, Input>, q: inout Pin<PA3, Output>, r: Pin<PA4, Output>) {}

@@ -1,0 +1,9 @@
+error SensorError { NotFound, Bus(I2cError) }
+error FsError { Disk, NotReady }
+error AppError = SensorError + FsError
+error Wide = hal.A + hal.B + C
+
+fun handlers(): !void {
+    val a = try f()
+    val b = f() catch 0
+}

@@ -1,0 +1,18 @@
+fun optionals(a: u16?, p: Packet?, q: u16??) {
+    val x = a ?: 0
+    val y = p?.len ?: 0
+    val z = p?.hdr?.id ?: 1
+    if val v = a {
+        use(v)
+    } else if val w = q {
+        use(w)
+    } else {
+        use(0)
+    }
+    val n: u8? = null
+    val chained = a ?: b ?: 3
+    val e = risky() catch 0
+    val f = risky() catch e { return }
+    val g = risky() catch return error.Bad
+    val h = risky() catch { 0 }
+}

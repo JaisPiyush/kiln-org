@@ -1,0 +1,16 @@
+[package]
+name = "kiln-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "kiln"
+path = "src/main.rs"
+
+[dependencies]
+kiln-diag = { path = "../kiln-diag" }
+kiln-syntax = { path = "../kiln-syntax" }
+
+[lints]
+workspace = true
