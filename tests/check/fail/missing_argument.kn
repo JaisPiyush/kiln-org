@@ -1,0 +1,4 @@
+fun add(a: u8, b: u8): u8 { return a + b }
+fun f(): u8 {
+    return add(1)   //~ ERROR E0306
+}

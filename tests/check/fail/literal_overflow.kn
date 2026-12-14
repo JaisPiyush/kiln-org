@@ -1,0 +1,7 @@
+val a: u8 = 256   //~ ERROR E0304
+val b: i8 = -129   //~ ERROR E0304
+fun f(): u8 {
+    var x: u8 = 0
+    x = 300   //~ ERROR E0304
+    return x
+}

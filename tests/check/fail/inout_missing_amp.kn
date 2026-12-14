@@ -1,0 +1,5 @@
+fun bump(x: inout u8) {}
+fun f() {
+    var a: u8 = 0
+    bump(a)   //~ ERROR E0330
+}

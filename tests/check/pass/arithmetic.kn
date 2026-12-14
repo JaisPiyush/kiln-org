@@ -1,0 +1,44 @@
+val LIMIT: u8 = 255
+val NEG: i8 = -128
+val MASK = 0xFF
+val SMALL: u7 = 127
+val ODD: u12 = 4095
+
+fun widen(a: u8, b: u16): u16 {
+    return a as u16 + b
+}
+
+fun saturating(a: u8): u8 {
+    val x = a +| 10
+    val y = a -| 251
+    val z = x *| 2
+    return z -| y
+}
+
+fun bits(reg: u32, mask: u32): bool {
+    return reg & mask == 0 || (reg >> 3) & 1 == 1
+}
+
+fun literals(): i32 {
+    val a = 5
+    val b = a * 2 - 1
+    val c = -b
+    val d = 1_000 + 0b1010 + 0o17
+    val e: i64 = 1 << 40
+    var total: u32 = 0
+    total += 7
+    total <<= 2
+    total |= 1
+    total -|= 3
+    return c + d + (e as i32) + (total as i32)
+}
+
+fun floats(x: f32): f32 {
+    val half = x * 0.5
+    return half + 1.0
+}
+
+fun chars(): u8 {
+    val c = 'a'
+    return c + 1
+}

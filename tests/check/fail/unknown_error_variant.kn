@@ -1,0 +1,4 @@
+error A { X }
+fun f(): A!u8 {
+    return error.Nope   //~ ERROR E0308
+}

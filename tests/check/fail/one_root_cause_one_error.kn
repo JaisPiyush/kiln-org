@@ -1,0 +1,5 @@
+fun f(): u8 {
+    val x = nope(1)   //~ ERROR E0303
+    val y = x + 2
+    return y * x
+}

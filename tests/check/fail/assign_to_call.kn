@@ -1,0 +1,4 @@
+fun g(): u8 { return 1 }
+fun f() {
+    g() = 3   //~ ERROR E0344
+}

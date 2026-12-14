@@ -1,0 +1,6 @@
+struct S {
+    n: u8 = 0
+    fun f(n: u8): u8 {   //~ ERROR E0320
+        return n
+    }
+}

@@ -1,0 +1,6 @@
+error A { X }
+error B { Y }
+fun a(): A!u8 { return 1 }
+fun b(): B!u8 {
+    return try a()   //~ ERROR E0316
+}

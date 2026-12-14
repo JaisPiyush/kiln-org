@@ -1,0 +1,9 @@
+import board.Peripherals
+fun g(): !u8 { return 1 }
+app A {
+    task main(p: Peripherals): !void {
+        every 1.s {
+            val x = try g()   //~ ERROR E0315
+        }
+    }
+}

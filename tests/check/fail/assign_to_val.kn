@@ -1,0 +1,4 @@
+fun f() {
+    val x = 1
+    x = 2   //~ ERROR E0340
+}

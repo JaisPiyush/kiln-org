@@ -1,0 +1,4 @@
+fun g() {}
+fun f() {
+    val x = g()   //~ ERROR E0302
+}

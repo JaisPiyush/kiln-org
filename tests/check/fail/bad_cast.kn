@@ -1,0 +1,4 @@
+struct S { n: u8 = 0 }
+fun f(s: S): u8 {
+    return s as u8   //~ ERROR E0310
+}

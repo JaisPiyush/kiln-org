@@ -1,0 +1,7 @@
+struct S {
+    a: u8
+    b: u8
+}
+fun f(): S {
+    return S(a: 1)   //~ ERROR E0306
+}

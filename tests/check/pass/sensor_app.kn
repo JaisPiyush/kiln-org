@@ -1,0 +1,20 @@
+import board.stm32f411.{BUTTON, Peripherals}
+import hal.i2c.I2c
+import drivers.bmp280.{Bmp280, SensorError}
+
+app Demo {
+    task main(p: Peripherals): !void {
+        var led = p.PA5.into_output()
+        var sensor = Bmp280(bus: I2c(p.I2C1, 400.kHz))
+        try sensor.init()
+
+        every 500.ms {
+            led.toggle()
+            val t = sensor.temperature() catch e {
+                log.warn("sensor: {e}")
+                return
+            }
+            log.info("temp {t}")
+        }
+    }
+}

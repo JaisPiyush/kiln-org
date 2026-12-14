@@ -1,0 +1,4 @@
+struct P { n: u8 = 0 }
+fun f(p: P?): u8 {
+    return p.n   //~ ERROR E0317
+}

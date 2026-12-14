@@ -1,0 +1,2 @@
+val A = B   //~ ERROR E0305
+val B = A

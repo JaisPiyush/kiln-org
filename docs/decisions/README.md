@@ -1,0 +1,17 @@
+# Architecture decision records
+
+One file per decision, numbered. The language spec is the source of truth and code follows it, so any change to syntax, semantics, the CLI contract or an engineering constraint starts with an ADR (developer guide, "Changing the language").
+
+**Status:** `Proposed` until reviewed and merged on its own; then `Accepted`, after which the spec, the Grammar tab and the developer guide are updated. Where the spec and the Grammar tab disagree, the spec wins.
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-when-arms-and-line-continuation.md) | `.` and `else` at the start of a `when` arm do not continue the previous line | Proposed |
+| [0002](0002-newline-after-generics-and-type.md) | A newline after `>` or `type` ends a statement | Proposed |
+| [0003](0003-subjectless-when-arms-are-conditions.md) | Arms of a `when` without a subject are conditions | Proposed |
+| [0004](0004-v0-subset-follows-the-spec.md) | The v0 subset follows the spec's build plan, not the Grammar tab table | Proposed |
+| [0005](0005-literal-locals-have-open-types.md) | A local initialised from a bare literal takes its type from first use | Proposed |
+| [0006](0006-usize-is-32-bit-in-v0.md) | `usize` and `isize` are 32 bits in v0 | Proposed |
+| [0007](0007-val-needs-a-value-in-v0.md) | `val` without a value is an error in v0 | Proposed |
+| [0008](0008-error-code-numbering.md) | Error code ranges | Proposed |
+| [0009](0009-saturating-multiply-assignment.md) | Add `*\|=` for symmetry with `+\|=` and `-\|=` | Proposed |

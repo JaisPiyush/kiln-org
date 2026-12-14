@@ -1,0 +1,7 @@
+enum Mode { Idle, Run, Fault }
+fun f(m: Mode): u8 {
+    return when m {   //~ ERROR E0314
+        .Idle -> 0
+        .Run -> 1
+    }
+}

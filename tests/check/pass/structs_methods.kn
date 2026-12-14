@@ -1,0 +1,51 @@
+struct Point {
+    x: i16 = 0
+    y: i16 = 0
+
+    fun sum(): i16 {
+        return x + y
+    }
+
+    mut fun shift(dx: i16, dy: i16) {
+        x += dx
+        y += dy
+    }
+
+    mut fun reset() {
+        x = 0
+        self.y = 0
+    }
+
+    consuming fun into_x(): i16 {
+        return x
+    }
+
+    fun twice(): i16 {
+        return sum() + sum()
+    }
+
+    mut fun shift_twice() {
+        shift(1, 1)
+        shift(1, 1)
+    }
+}
+
+extension Point {
+    fun product(): i16 { return x * y }
+}
+
+fun u32.bit(n: u5): bool {
+    return (self >> n) & 1 == 1
+}
+
+fun use_points(): i16 {
+    var p = Point(x: 3, y: 4)
+    p.shift(1, 1)
+    p.x = 10
+    val q = Point()
+    val r: Point = .{ x: 1, y: 2 }
+    val s = Point(5, 6)
+    val total = p.sum() + q.sum() + r.product() + s.twice()
+    if 5.bit(0) { return total }
+    return p.into_x()
+}

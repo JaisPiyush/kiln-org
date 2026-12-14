@@ -1,0 +1,40 @@
+fun loops(buf: Slice<u8>): u32 {
+    var total: u32 = 0
+    for i in 0..<buf.len {
+        total += buf[i] as u32
+    }
+    for x in buf {
+        total += x as u32
+    }
+    for (i, b) in buf.enumerate() {
+        total += i * b as u32
+    }
+    for i in 0..10 {
+        total += i as u32
+    }
+    var n = 0
+    while n < 10 {
+        n += 1
+        if n == 5 { continue }
+        if n == 8 { break }
+    }
+    val found = loop {
+        n += 1
+        if n > 20 { break n }
+    }
+    loop {
+        if total > 100 { break }
+        total += 1
+    }
+    return total + found as u32
+}
+
+fun forever(): never {
+    loop { }
+}
+
+fun ends_with_loop(): u8 {
+    loop {
+        return 1
+    }
+}

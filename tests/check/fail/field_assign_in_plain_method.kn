@@ -1,0 +1,6 @@
+struct S {
+    n: u8 = 0
+    fun bump() {
+        n += 1   //~ ERROR E0342
+    }
+}

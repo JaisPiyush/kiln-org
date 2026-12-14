@@ -1,0 +1,4 @@
+fun f() {
+    val x = 1
+    val x = 2   //~ ERROR E0201
+}

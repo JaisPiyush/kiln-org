@@ -1,0 +1,5 @@
+fun read(x: u8) {}
+fun f() {
+    var a: u8 = 0
+    read(&a)   //~ ERROR E0331
+}

@@ -1,0 +1,30 @@
+struct Packet {
+    len: u16 = 0
+    hdr: Header? = null
+}
+
+struct Header {
+    id: u8 = 0
+}
+
+fun optionals(a: u16?, p: Packet?): u16 {
+    val x = a ?: 0
+    val y = p?.len ?: 0
+    val z = p?.hdr?.id ?: 1
+    var n: u8? = null
+    n = 5
+    if val v = a {
+        return v + x + y + z as u16
+    } else if n != null {
+        return 1
+    }
+    if a == null { return 0 }
+    return 2
+}
+
+fun first(opt: u8?): u8 {
+    while val v = opt {
+        return v
+    }
+    return opt ?: 7
+}

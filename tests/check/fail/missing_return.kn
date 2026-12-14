@@ -1,0 +1,3 @@
+fun f(x: u8): u8 {   //~ ERROR E0313
+    if x == 0 { return 1 }
+}

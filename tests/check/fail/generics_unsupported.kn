@@ -1,0 +1,1 @@
+struct Box<T> { v: u8 = 0 }   //~ ERROR E0250

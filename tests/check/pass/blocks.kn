@@ -1,0 +1,42 @@
+fun pick(t: i16): u8 {
+    val a: u8 = {
+        val inner = 1
+        inner + 1
+    }
+    val b: u8 = if t > 0 { 1 } else { 2 }
+    val c: u8 = when t { 0 -> 1, else -> 2 }
+    return a + b + c
+}
+
+fun diverges(x: u8): u8 {
+    if x == 0 {
+        return 1
+    } else {
+        return 2
+    }
+}
+
+fun panics(x: u8): u8 {
+    if x == 0 { panic("zero") }
+    return x
+}
+
+fun unit_tail(x: u8) {
+    println("x")
+    assert(x > 0)
+}
+
+fun string_things(n: u32, t: u8) {
+    println("n = {n:08b} and {t + 1}")
+    val s = """
+        multi
+        """
+}
+
+fun nested(a: bool, b: bool): u8 {
+    if a {
+        if b { return 1 }
+        return 2
+    }
+    return 3
+}

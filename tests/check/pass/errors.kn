@@ -1,0 +1,58 @@
+error I2cError { Nack, Timeout }
+error SensorError { NotFound, Bus(I2cError) }
+error FsError { Disk, NotReady }
+error AppError = SensorError + FsError
+
+fun read_reg(reg: u8): I2cError!u8 {
+    if reg == 0 { return error.Nack }
+    return reg
+}
+
+fun init(): SensorError!void {
+    val id = try read_reg(0xD0)
+    if id != 0x58 { return error.NotFound }
+}
+
+fun temperature(): SensorError!u16 {
+    val raw = try read_reg(0xFA)
+    return raw as u16 * 2
+}
+
+fun inferred(): !u8 {
+    val a = try temperature()
+    val b = try read_reg(1)
+    return b + a as u8
+}
+
+fun handlers(): u8 {
+    val a = read_reg(1) catch 0
+    val b = read_reg(2) catch e {
+        if e == error.Nack { return 1 }
+        0
+    }
+    val c = read_reg(3) catch { 9 }
+    val d = read_reg(4) ?: 5
+    return a + b + c + d
+}
+
+fun both(): AppError!void {
+    try init()
+    try fs()
+}
+
+fun fs(): FsError!void {
+    return error.Disk
+}
+
+fun cleanup(flag: bool): !void {
+    errdefer log.warn("failed")
+    defer log.info("done")
+    if flag { return error.Whatever }
+}
+
+fun classify(e: SensorError): u8 {
+    return when e {
+        .NotFound -> 1
+        .Bus -> 2
+    }
+}

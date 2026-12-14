@@ -3,9 +3,19 @@
 version = 4
 
 [[package]]
+name = "kiln-check"
+version = "0.1.0"
+dependencies = [
+ "kiln-diag",
+ "kiln-resolve",
+ "kiln-syntax",
+]
+
+[[package]]
 name = "kiln-cli"
 version = "0.1.0"
 dependencies = [
+ "kiln-check",
  "kiln-diag",
  "kiln-syntax",
 ]
@@ -13,6 +23,14 @@ dependencies = [
 [[package]]
 name = "kiln-diag"
 version = "0.1.0"
+
+[[package]]
+name = "kiln-resolve"
+version = "0.1.0"
+dependencies = [
+ "kiln-diag",
+ "kiln-syntax",
+]
 
 [[package]]
 name = "kiln-syntax"

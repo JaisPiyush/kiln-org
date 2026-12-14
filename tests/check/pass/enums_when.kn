@@ -1,0 +1,47 @@
+enum Mode: u8 { Idle = 0, Run = 1, Fault = 0xFF }
+enum Color { Red, Green, Blue }
+
+fun classify(t: i16): Mode {
+    return when {
+        t > 80 -> .Fault
+        t < 5 -> .Idle
+        else -> .Run
+    }
+}
+
+fun name(c: Color): u8 {
+    return when c {
+        .Red -> 1
+        .Green -> 2
+        Color.Blue -> 3
+    }
+}
+
+fun with_else(m: Mode): bool {
+    when m {
+        .Idle -> return false
+        else -> return true
+    }
+}
+
+fun numbers(b: u8): u8 {
+    when b {
+        0x00..0x1F, 0x7F -> return 1
+        'a'..'z' -> return 2
+        0..<10 -> return 3
+        else -> return 0
+    }
+}
+
+fun flags(f: bool): u8 {
+    return when f {
+        true -> 1
+        false -> 0
+    }
+}
+
+fun backing(m: Mode): u8 {
+    val m2: Mode = .Run
+    if m == m2 { return m as u8 }
+    return m as u8 + 1
+}

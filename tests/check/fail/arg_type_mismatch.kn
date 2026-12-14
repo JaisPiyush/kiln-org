@@ -1,0 +1,4 @@
+fun f(x: u8) {}
+fun g() {
+    f(true)   //~ ERROR E0302
+}

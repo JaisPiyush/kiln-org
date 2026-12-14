@@ -1,0 +1,4 @@
+static N: u8 = 0
+fun f() {
+    N = 1   //~ ERROR E0343
+}

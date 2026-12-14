@@ -1,0 +1,4 @@
+struct S { a: u8 = 0 }
+fun f(a: S, b: S): bool {
+    return a == b   //~ ERROR E0309
+}

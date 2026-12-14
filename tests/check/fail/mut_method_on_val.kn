@@ -1,0 +1,8 @@
+struct S {
+    n: u8 = 0
+    mut fun bump() { n += 1 }
+}
+fun f() {
+    val s = S()
+    s.bump()   //~ ERROR E0340
+}

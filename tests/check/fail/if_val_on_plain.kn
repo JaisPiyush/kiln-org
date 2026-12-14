@@ -1,0 +1,4 @@
+fun f(x: u8) {
+    if val v = x {   //~ ERROR E0317
+    }
+}

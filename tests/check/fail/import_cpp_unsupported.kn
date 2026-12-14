@@ -1,0 +1,1 @@
+import cpp "x.h" as x   //~ ERROR E0250

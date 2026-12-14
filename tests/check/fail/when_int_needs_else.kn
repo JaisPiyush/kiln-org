@@ -1,0 +1,6 @@
+fun f(x: u8): u8 {
+    return when x {   //~ ERROR E0314
+        0 -> 1
+        1 -> 2
+    }
+}

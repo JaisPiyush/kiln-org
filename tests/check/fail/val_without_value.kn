@@ -1,0 +1,3 @@
+fun f() {
+    val x: u8   //~ ERROR E0305
+}

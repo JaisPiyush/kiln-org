@@ -1,0 +1,4 @@
+fun f(): !u8 {
+    val x = try 5   //~ ERROR E0315
+    return x
+}

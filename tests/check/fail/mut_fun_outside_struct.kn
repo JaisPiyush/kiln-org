@@ -1,0 +1,1 @@
+mut fun f() {}   //~ ERROR E0321

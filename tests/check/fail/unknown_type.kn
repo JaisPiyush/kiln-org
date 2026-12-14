@@ -1,0 +1,1 @@
+fun f(x: Nope) {}   //~ ERROR E0301

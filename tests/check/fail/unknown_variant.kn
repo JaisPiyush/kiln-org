@@ -1,0 +1,4 @@
+enum Mode { Idle, Run }
+fun f(): Mode {
+    return Mode.Walk   //~ ERROR E0308
+}

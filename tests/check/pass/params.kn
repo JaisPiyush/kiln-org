@@ -1,0 +1,38 @@
+struct Router {
+    count: u32 = 0
+}
+
+fun bump(r: inout Router) {
+    r.count += 1
+}
+
+fun read(r: Router): u32 {
+    return r.count
+}
+
+fun take(r: consuming Router): u32 {
+    return r.count
+}
+
+fun defaults(a: u8, b: u8 = 2, c: u8 = 3): u8 {
+    return a + b + c
+}
+
+fun calls(): u32 {
+    var r = Router()
+    bump(&r)
+    bump(&r)
+    val n = read(r)
+    val d = defaults(1) + defaults(1, 5) + defaults(1, c: 9) + defaults(a: 1, b: 2)
+    return n + take(r) + d as u32
+}
+
+fun forward(r: inout Router) {
+    bump(&r)
+}
+
+fun swap(a: inout u8, b: inout u8) {
+    val t = a
+    a = b
+    b = t
+}
