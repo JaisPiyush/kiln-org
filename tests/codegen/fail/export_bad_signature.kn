@@ -1,0 +1,10 @@
+struct P {
+    x: u32
+}
+
+@export
+fun f(p: P): u32 {   //~ ERROR E0397
+    return p.x
+}
+
+fun main() {}

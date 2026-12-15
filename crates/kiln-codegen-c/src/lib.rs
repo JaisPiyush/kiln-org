@@ -14,6 +14,7 @@
 mod board;
 mod comptime;
 mod events;
+mod exports;
 mod exprs;
 mod fmt;
 mod ints;
@@ -46,10 +47,22 @@ pub fn generate(
     checked: &Checked,
     opts: &Options,
 ) -> Result<String, Vec<Diagnostic>> {
+    generate_with_exports(file, parsed, checked, opts).map(|(c, _)| c)
+}
+
+/// Like [`generate`], also returning the C prototype of each `@export` function, which
+/// `kiln build --emit-header` writes into a header.
+pub fn generate_with_exports(
+    file: &SourceFile,
+    parsed: &Parsed,
+    checked: &Checked,
+    opts: &Options,
+) -> Result<(String, Vec<String>), Vec<Diagnostic>> {
     let mut g = Gen::new(file, parsed, checked, opts.clone());
     g.run();
     if g.diags.is_empty() {
-        Ok(g.assemble())
+        let exports = g.export_protos.clone();
+        Ok((g.assemble(), exports))
     } else {
         let mut diags = g.diags;
         diags.sort_by_key(|d| d.span.start);
@@ -165,6 +178,8 @@ pub(crate) struct Gen<'a> {
     pub app_events: Vec<&'a EventBlock>,
     /// True while generating the app's `main` task.
     pub in_main_task: bool,
+    /// The C prototypes of the `@export` functions.
+    pub export_protos: Vec<String>,
     pub globals: BTreeMap<String, Global>,
     pub main_fid: Option<usize>,
 
@@ -204,6 +219,7 @@ impl<'a> Gen<'a> {
             task_decls: BTreeMap::new(),
             app_events: Vec::new(),
             in_main_task: false,
+            export_protos: Vec::new(),
             span: Span::default(),
             types: String::new(),
             helpers: String::new(),
@@ -354,6 +370,7 @@ impl<'a> Gen<'a> {
             self.gen_fun(fid);
         }
         self.gen_statics();
+        self.gen_exports();
         if self.opts.test {
             self.gen_tests();
         } else {

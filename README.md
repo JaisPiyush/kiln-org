@@ -50,6 +50,7 @@ The template has two `@test` functions below it that check the pin set-up on you
 | C | `import c "header.h" as lib` calls C functions and uses integer constants (ADR 0012) |
 | Board | `board.rp2040.Peripherals`, pins whose type is their mode, one use per pin (ADR 0019) |
 | Events | `app`, one `main` task, `every` blocks run from a 1 ms timer with the core asleep between ticks (ADR 0017) |
+| C ABI | `@export` makes a function callable from C; `kiln build file.kn --emit-header` writes the header (ADR 0021) |
 | Tools | `kiln new`, `build`, `run`, `check`, `fmt`, `test`, `explain E0xxx` (ADR 0013, 0014, 0018) |
 
 ## What does not work yet

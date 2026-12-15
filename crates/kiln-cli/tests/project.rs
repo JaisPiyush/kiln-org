@@ -127,6 +127,42 @@ fn project_c_sources_are_built_and_linked() {
     assert!(!root.join("c/lib.o").exists());
 }
 
+/// An `@export` function can be called from C, and a slice arrives as a pointer and a length.
+#[test]
+fn exported_functions_are_callable_from_c() {
+    let Some(tools) = tools_or_skip() else { return };
+    let root = temp("export");
+    write(
+        &root,
+        "kiln.toml",
+        "[package]\nname = \"exp\"\n\n[target]\nchip = \"qemu-m0\"\n\n[c]\nsources = [\"c/*.c\"]\ninclude = [\"c\"]\n",
+    );
+    write(
+        &root,
+        "c/glue.h",
+        "#pragma once\n#include <stdint.h>\nuint32_t glue_run(void);\n",
+    );
+    write(
+        &root,
+        "c/glue.c",
+        "#include \"glue.h\"\n#include <stdbool.h>\nuint32_t double_it(uint32_t x);\nuint32_t sum_bytes(const uint8_t *p, uint32_t n);\nbool is_big(uint32_t x);\nuint32_t glue_run(void)\n{\n    static const uint8_t data[4] = {1, 2, 3, 4};\n    return double_it(21) + sum_bytes(data, 4) + (is_big(9) ? 1000u : 0u);\n}\n",
+    );
+    write(
+        &root,
+        "src/main.kn",
+        "import c \"glue.h\" as glue\n\n@export\nfun double_it(x: u32): u32 {\n    return x * 2\n}\n\n@export\nfun sum_bytes(data: Slice<u8>): u32 {\n    var total: u32 = 0\n    for b in data {\n        total += b as u32\n    }\n    return total\n}\n\n@export\nfun is_big(x: u32): bool {\n    return x > 5\n}\n\nfun main() {\n    println(\"{glue.glue_run()}\")\n}\n",
+    );
+    let p = project::find(&root).ok().unwrap();
+    let built = match project::build(&p, &tools) {
+        Ok(b) => b,
+        Err(Failure::Program(d, f)) => panic!("{}", kiln_cli::render_all(&d, &f)),
+        Err(Failure::Usage(m) | Failure::Env(m)) => panic!("{m}"),
+    };
+    let r = toolchain::run_qemu(&tools, &built.elf, Duration::from_secs(30)).unwrap();
+    // 42 + 10 + 1000
+    assert_eq!(r.stdout, "1052\n");
+}
+
 #[test]
 fn mistakes_in_the_project_are_usage_errors() {
     let dir = temp("mistakes");
@@ -183,4 +219,15 @@ fn the_template_is_the_blinky_example() {
     let example = std::fs::read_to_string(root().join("examples/blinky.kn")).unwrap();
     let norm = |s: &str| s.replace("../chips/rp2040/RP2040.svd", "RP2040.svd");
     assert_eq!(norm(&example), *main);
+}
+
+#[test]
+fn the_header_lists_the_exported_functions() {
+    let h = kiln_cli::export_header(
+        "crc-16",
+        &["uint16_t crc16(const uint8_t *data, uint32_t data_len, uint16_t seed)".to_string()],
+    );
+    assert!(h.contains("#ifndef KILN_CRC_16_H"));
+    assert!(h.contains("uint16_t crc16(const uint8_t *data, uint32_t data_len, uint16_t seed);"));
+    assert!(h.contains("#include <stdint.h>"));
 }

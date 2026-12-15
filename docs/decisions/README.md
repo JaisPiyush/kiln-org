@@ -26,3 +26,4 @@ One file per decision, numbered. The language spec is the source of truth and co
 | [0018](0018-kiln-test-on-the-host.md) | `kiln test`: `@test` functions, a native build, a register model, one process per test | Proposed |
 | [0019](0019-board-layer.md) | The board layer: `board.rp2040.Peripherals`, pins as typestates, one use per pin | Proposed |
 | [0020](0020-rp2040-clock-and-uart.md) | RP2040: crystal clock at start-up, `println` over UART0 | Proposed |
+| [0021](0021-export-to-c.md) | `@export`: a wrapper with the C ABI, slices as pointer and length, `--emit-header` | Proposed |

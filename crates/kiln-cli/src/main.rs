@@ -15,7 +15,9 @@ const USAGE: &str = "usage: kiln new <name> [--board rp2040|qemu]
        kiln parse [--ast] <file.kn>...
        kiln check [file.kn...]          type check files, or the project when none are given
        kiln emit-c <file.kn>            print the generated C
-       kiln build <file.kn> [-o out]    build an ELF for the emulated Cortex-M0
+       kiln build <file.kn> [-o out] [--emit-header]
+                                        build an ELF for the emulated Cortex-M0;
+                                        --emit-header writes file.h for the @export functions
        kiln build --target rp2040 <file.kn> [-o out]
                                         build out.elf and out.uf2 for a Raspberry Pi Pico
        kiln run <file.kn>               build it and run it in QEMU
@@ -140,9 +142,12 @@ fn build_command(args: &[String], run: bool) -> ExitCode {
     let mut path: Option<&String> = None;
     let mut out: Option<&String> = None;
     let mut target: Option<&String> = None;
+    let mut emit_header = false;
     let mut it = args.iter();
     while let Some(a) = it.next() {
-        if a == "-o" {
+        if a == "--emit-header" {
+            emit_header = true;
+        } else if a == "-o" {
             out = it.next();
         } else if a == "--target" {
             target = it.next();
@@ -165,8 +170,25 @@ fn build_command(args: &[String], run: bool) -> ExitCode {
             return ExitCode::from(3);
         }
     };
-    let c = match compile_to_c(&file, true) {
-        Ok(c) => c,
+    let file_dir = Path::new(path)
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_default();
+    let c = match kiln_cli::compile_exports(&file, &file_dir, &toolchain::CBuild::default()) {
+        Ok((c, exports)) => {
+            if emit_header {
+                let stem = Path::new(path)
+                    .file_stem()
+                    .map_or_else(|| "program".into(), |s| s.to_string_lossy().into_owned());
+                let dest = file_dir.join(format!("{stem}.h"));
+                if let Err(e) = std::fs::write(&dest, kiln_cli::export_header(&stem, &exports)) {
+                    eprintln!("cannot write {}: {e}", dest.display());
+                    return ExitCode::from(3);
+                }
+                eprintln!("wrote {}", dest.display());
+            }
+            c
+        }
         Err(diags) => {
             eprint!("{}", render_all(&diags, &file));
             return ExitCode::from(1);
