@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[lib]
+name = "kiln_cli"
+path = "src/lib.rs"
+
 [[bin]]
 name = "kiln"
 path = "src/main.rs"
@@ -12,6 +16,7 @@ path = "src/main.rs"
 kiln-diag = { path = "../kiln-diag" }
 kiln-syntax = { path = "../kiln-syntax" }
 kiln-check = { path = "../kiln-check" }
+kiln-codegen-c = { path = "../kiln-codegen-c" }
 
 [lints]
 workspace = true

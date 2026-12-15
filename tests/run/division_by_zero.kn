@@ -1,0 +1,8 @@
+// target: qemu
+// expect-stdout: panic: division by zero
+// expect-exit: 101
+fun main() {
+    var zero: u32 = 0
+    zero += 0
+    println("{10 / zero}")
+}

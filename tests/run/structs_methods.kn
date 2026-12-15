@@ -1,0 +1,47 @@
+// target: qemu
+// expect-stdout: 3 4 25
+// expect-stdout: 6 8
+// expect-stdout: 12 16
+// expect-stdout: 0 0 0
+struct Vec2 {
+    x: i32
+    y: i32
+
+    fun length_squared(): i32 {
+        return x * x + y * y
+    }
+
+    mut fun scale(k: i32) {
+        x = x * k
+        y = y * k
+    }
+
+    mut fun double() {
+        scale(2)
+    }
+}
+
+struct Counter {
+    count: u32 = 0
+    step: u32 = 1
+    other: u8
+}
+
+fun describe(v: Vec2) {
+    println("{v.x} {v.y} {v.length_squared()}")
+}
+
+fun grow(v: inout Vec2) {
+    v.scale(2)
+}
+
+fun main() {
+    var v = Vec2(x: 3, y: 4)
+    describe(v)
+    grow(&v)
+    println("{v.x} {v.y}")
+    v.double()
+    println("{v.x} {v.y}")
+    val c = Counter(other: 0)
+    println("{c.count - c.count} {c.other} {c.step - 1}")
+}

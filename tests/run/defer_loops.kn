@@ -1,0 +1,30 @@
+// target: qemu
+// expect-stdout: iter 0
+// expect-stdout: done 1
+// expect-stdout: iter 1
+// expect-stdout: done 2
+// expect-stdout: iter 2
+// expect-stdout: done 3
+// expect-stdout: iter 3
+// expect-stdout: done 3
+// expect-stdout: outer cleanup
+// expect-stdout: total 6
+fun run(n: u32): u32 {
+    defer println("outer cleanup")
+    var total: u32 = 0
+    var i: u32 = 0
+    while i < 10 {
+        defer println("done {i}")
+        println("iter {i}")
+        if i == n { break }
+        total += i * 2
+        i += 1
+        if i == 100 { continue }
+    }
+    return total
+}
+
+fun main() {
+    val t = run(3)
+    println("total {t}")
+}

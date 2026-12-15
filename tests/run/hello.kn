@@ -1,0 +1,10 @@
+// target: qemu
+// expect-stdout: hello from Kiln
+// expect-stdout: 255
+// expect-stdout: 0
+fun main() {
+    println("hello from Kiln")
+    val a: u8 = 250
+    println("{a +| 10}")
+    println("{a -| 251}")
+}

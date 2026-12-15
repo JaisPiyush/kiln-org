@@ -1,0 +1,4 @@
+fun main() {
+    val n: u8 = 3
+    val s = "n is {n}"   //~ ERROR E0260
+}

@@ -1,0 +1,36 @@
+// target: qemu
+// expect-stdout: 7 -7 -2 1
+// expect-stdout: 1023 532
+// expect-stdout: -14 -2
+// expect-stdout: 4294967295 18446744073709551615
+// expect-stdout: 1000000007 12345678901
+// expect-stdout: 30 f0 11110000 00FF
+// expect-stdout: 255 0 127 -128
+// expect-stdout: 5 -3 19
+// expect-stdout: 31 7
+fun main() {
+    val a: i32 = 7
+    val b: i32 = -7
+    println("{a} {b} {b / 3} {b % 3 + 2}")
+    val x: u32 = 1000003
+    println("{x / 977} {x % 977}")
+    val n: i32 = -100
+    val d: i32 = 7
+    println("{n / d} {n % d}")
+    val big32: u32 = 4294967295
+    val big64: u64 = 18446744073709551615
+    println("{big32} {big64}")
+    val p: u64 = 1000000007
+    val q: u64 = 12345678901
+    println("{p} {q}")
+    val flags: u8 = 0xF0
+    println("{flags & 0x70 >> 1:x} {flags:x} {flags:b} {255:04X}")
+    val s: u8 = 250
+    val t: i8 = 100
+    println("{s +| 10} {s -| 251} {t +| 100} {t -| 127 -| 127}")
+    val m: i16 = -3
+    println("{(m * 0 + 5) as i32} {m} {(19 as u8)}")
+    val w: u5 = 31
+    val z: u3 = 7
+    println("{w} {z}")
+}

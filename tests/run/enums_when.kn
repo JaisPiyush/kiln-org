@@ -1,0 +1,42 @@
+// target: qemu
+// expect-stdout: Idle -> 10
+// expect-stdout: Run -> 20
+// expect-stdout: Stop -> 30
+// expect-stdout: big
+// expect-stdout: small
+// expect-stdout: 2
+// expect-stdout: hot
+enum Mode { Idle, Run, Stop }
+
+fun cost(m: Mode): u8 {
+    return when m {
+        .Idle -> 10
+        .Run -> 20
+        .Stop -> 30
+    }
+}
+
+fun size(n: u32): u8 {
+    return when n {
+        0..9 -> 0
+        10..<100 -> 1
+        else -> 2
+    }
+}
+
+fun main() {
+    val modes: Array<Mode, 3> = [Mode.Idle, Mode.Run, Mode.Stop]
+    for m in modes {
+        println("{m} -> {cost(m)}")
+    }
+    val t: i32 = 90
+    if size(5000) == 2 { println("big") }
+    if size(5) == 0 { println("small") }
+    println("{size(5000)}")
+    val label = when {
+        t > 80 -> "hot"
+        t < 5 -> "cold"
+        else -> "ok"
+    }
+    println("{label}")
+}

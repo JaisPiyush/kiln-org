@@ -16,6 +16,16 @@ name = "kiln-cli"
 version = "0.1.0"
 dependencies = [
  "kiln-check",
+ "kiln-codegen-c",
+ "kiln-diag",
+ "kiln-syntax",
+]
+
+[[package]]
+name = "kiln-codegen-c"
+version = "0.1.0"
+dependencies = [
+ "kiln-check",
  "kiln-diag",
  "kiln-syntax",
 ]

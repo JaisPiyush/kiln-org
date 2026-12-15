@@ -1,0 +1,2 @@
+fun main(x: u8) {   //~ ERROR E0261
+}

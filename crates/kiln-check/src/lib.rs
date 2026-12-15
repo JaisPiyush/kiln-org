@@ -31,6 +31,14 @@ pub struct Checked {
     pub enums: Vec<EnumDef>,
     pub errors: Vec<ErrorDef>,
     pub funs: Vec<FunSig>,
+    /// The meaning of every type written in the source, indexed by `TypeId`.
+    pub type_tys: Vec<Option<Ty>>,
+    /// The definition each struct, enum and error-set item declares.
+    pub item_def: BTreeMap<ItemId, DefId>,
+    /// The signature each function or task item has.
+    pub fun_of_item: BTreeMap<ItemId, usize>,
+    /// The signature of each method, by the start offset of its member in the source.
+    pub member_fun: BTreeMap<u32, usize>,
 }
 
 /// Checks a parsed file. Call only when parsing produced no errors.
@@ -54,6 +62,10 @@ pub fn check(parsed: &Parsed) -> Checked {
         enums: c.enums,
         errors: c.errors,
         funs: c.funs,
+        type_tys: c.type_tys,
+        item_def: c.item_def,
+        fun_of_item: c.fun_of_item,
+        member_fun: c.member_fun,
     }
 }
 
@@ -122,6 +134,7 @@ pub(crate) struct Checker<'a> {
     /// Types of top-level `val` and `static` items; `None` while being computed.
     pub item_tys: BTreeMap<ItemId, Option<Ty>>,
     pub expr_types: Vec<Ty>,
+    pub type_tys: Vec<Option<Ty>>,
     pub open_lits: Vec<OpenLit>,
     pub scopes: Vec<BTreeMap<String, Local>>,
     pub ctx: Vec<FnCtx>,
@@ -145,6 +158,7 @@ impl<'a> Checker<'a> {
             member_fun: BTreeMap::new(),
             item_tys: BTreeMap::new(),
             expr_types: vec![Ty::Err; parsed.ast.exprs.len()],
+            type_tys: vec![None; parsed.ast.types.len()],
             open_lits: Vec::new(),
             scopes: Vec::new(),
             ctx: Vec::new(),
@@ -380,12 +394,15 @@ impl<'a> Checker<'a> {
             ExprKind::Paren(x) => return self.fix_open(*x, ty),
             _ => return,
         };
+        // The local may already be out of scope (a block's value is coerced after the block ends),
+        // so fall back to finding it by the expression that used it.
         let Some(idx) = self
             .scopes
             .iter()
             .rev()
             .find_map(|s| s.get(&name))
             .and_then(|l| l.open)
+            .or_else(|| self.open_lits.iter().position(|o| o.uses.contains(&e)))
         else {
             return;
         };
@@ -398,6 +415,7 @@ impl<'a> Checker<'a> {
         }
         if let Some(init) = self.open_lits[idx].init {
             self.lit_fits(init, ty);
+            self.retype(init, ty);
         }
         self.open_lits[idx].ty = ty.clone();
         for u in self.open_lits[idx].uses.clone() {
@@ -413,9 +431,66 @@ impl<'a> Checker<'a> {
     pub(crate) fn coerce_expr(&mut self, e: ExprId, found: &Ty, expected: &Ty) {
         if matches!(found, Ty::IntLit | Ty::FloatLit) {
             self.fix_open(e, expected);
+            self.retype(e, expected);
         }
         let span = self.ast.expr(e).span;
         self.coerce(span, found, expected);
+    }
+
+    /// Gives an expression whose type is an open literal type its final type, all the way down:
+    /// `inner + 1` becoming a `u8` makes `inner` and `1` `u8` too.
+    pub(crate) fn retype(&mut self, e: ExprId, ty: &Ty) {
+        if !matches!(self.expr_types[e.0 as usize], Ty::IntLit | Ty::FloatLit) {
+            return;
+        }
+        let compatible = matches!(
+            (&self.expr_types[e.0 as usize], ty),
+            (Ty::IntLit, Ty::Int { .. }) | (Ty::FloatLit, Ty::Float(_))
+        );
+        if !compatible {
+            return;
+        }
+        let ast = self.ast;
+        self.expr_types[e.0 as usize] = ty.clone();
+        match &ast.expr(e).kind {
+            ExprKind::Paren(x) => self.retype(*x, ty),
+            ExprKind::Unary {
+                op: UnOp::Neg | UnOp::BitNot,
+                expr,
+            } => self.retype(*expr, ty),
+            ExprKind::Binary { op, lhs, rhs } => {
+                use BinOp::*;
+                match op {
+                    Shl | Shr => self.retype(*lhs, ty),
+                    Mul | Div | Rem | MulSat | Add | Sub | AddSat | SubSat | BitAnd | BitXor
+                    | BitOr => {
+                        self.retype(*lhs, ty);
+                        self.retype(*rhs, ty);
+                    }
+                    _ => {}
+                }
+            }
+            ExprKind::Block(b) | ExprKind::Unsafe(b) => {
+                if let Some(t) = b.tail {
+                    self.retype(t, ty);
+                }
+            }
+            ExprKind::If { then, els, .. } => {
+                if let Some(t) = then.tail {
+                    self.retype(t, ty);
+                }
+                if let Some(x) = els {
+                    self.retype(*x, ty);
+                }
+            }
+            ExprKind::When { arms, .. } => {
+                for a in arms {
+                    self.retype(a.body, ty);
+                }
+            }
+            ExprKind::Ident { .. } => self.fix_open(e, ty),
+            _ => {}
+        }
     }
 
     pub(crate) fn module_kind(&self, name: &str) -> Option<SymKind> {

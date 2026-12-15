@@ -8,6 +8,7 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 | E0100–E0105 | Parser: syntax and limits |
 | E0201 | Names: duplicate definitions |
 | E0250 | Features the v0 compiler does not implement yet |
+| E0260–E0261 | The C backend: forms it cannot generate yet, a missing or wrong `main` |
 | E0301–E0317 | Type checking: types, calls, operators, control flow, errors and optionals |
 | E0320–E0321 | Methods and fields |
 | E0330–E0331 | Parameter conventions (`inout`) |
@@ -29,6 +30,8 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 - [E0105](E0105.md): Import after a declaration
 - [E0201](E0201.md): Defined twice
 - [E0250](E0250.md): Not supported in v0
+- [E0260](E0260.md): Not supported by the C backend yet
+- [E0261](E0261.md): Missing or wrong `main`
 - [E0301](E0301.md): Unknown type, or not a type
 - [E0302](E0302.md): Mismatched types
 - [E0303](E0303.md): Unknown name

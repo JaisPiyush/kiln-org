@@ -1,0 +1,4 @@
+app Demo {   //~ ERROR E0260
+    task main() {
+    }
+}

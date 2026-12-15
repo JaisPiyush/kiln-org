@@ -1,0 +1,56 @@
+// target: qemu
+// expect-stdout: cleanup
+// expect-stdout: ok 42
+// expect-stdout: cleanup
+// expect-stdout: failed NotFound
+// expect-stdout: cleanup
+// expect-stdout: errdefer
+// expect-stdout: handled
+// expect-stdout: caught Nack
+// expect-stdout: fallback 7
+// expect-stdout: cleanup
+// expect-stdout: wrapped Bus
+// expect-stdout: 0
+error I2cError { Nack, Timeout }
+error SensorError { NotFound, Bus(I2cError) }
+
+fun read(reg: u8): I2cError!u8 {
+    if reg == 0 { return error.Nack }
+    return reg
+}
+
+fun sensor(reg: u8): SensorError!u8 {
+    defer println("cleanup")
+    if reg == 1 { return error.NotFound }
+    val v = try read(reg)
+    return v * 2
+}
+
+fun with_errdefer(): SensorError!void {
+    errdefer println("errdefer")
+    defer println("cleanup")
+    return error.NotFound
+}
+
+fun main() {
+    val a = sensor(21) catch 0
+    println("ok {a}")
+    val r1 = sensor(1) catch e {
+        println("failed {e}")
+        0
+    }
+    with_errdefer() catch e {
+        println("handled")
+    }
+    val b = read(0) catch e {
+        println("caught {e}")
+        0
+    }
+    val c = read(0) ?: 7
+    println("fallback {c + b}")
+    val r2 = sensor(0) catch e {
+        println("wrapped {e}")
+        0
+    }
+    println("{r1 + r2}")
+}

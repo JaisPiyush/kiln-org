@@ -1,0 +1,14 @@
+// target: qemu
+// expect-stdout: before
+// expect-stdout: panic: integer overflow
+// expect-exit: 101
+fun bump(x: u8): u8 {
+    return x + 1
+}
+
+fun main() {
+    println("before")
+    val a: u8 = 255
+    println("{bump(a)}")
+    println("not reached")
+}

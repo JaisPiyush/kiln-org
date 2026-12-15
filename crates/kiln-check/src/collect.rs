@@ -353,6 +353,12 @@ impl Checker<'_> {
     }
 
     pub(crate) fn resolve_type(&mut self, id: TypeId) -> Ty {
+        let t = self.resolve_type_inner(id);
+        self.type_tys[id.0 as usize] = Some(t.clone());
+        t
+    }
+
+    fn resolve_type_inner(&mut self, id: TypeId) -> Ty {
         let ast = self.ast;
         let node = ast.ty(id);
         match &node.kind {

@@ -115,7 +115,7 @@ fn every_code_has_a_test_that_expects_it() {
     // Codes only covered by unit tests inside the parser.
     let unit_only = ["E0100", "E0102"];
     let mut tested = BTreeSet::new();
-    for dir in ["tests/ui", "tests/check/fail"] {
+    for dir in ["tests/ui", "tests/check/fail", "tests/codegen/fail"] {
         tested.extend(codes_under(&root().join(dir), "kn"));
     }
     let untested: Vec<_> = source_codes()

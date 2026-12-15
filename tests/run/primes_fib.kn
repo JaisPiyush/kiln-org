@@ -1,0 +1,78 @@
+// target: qemu
+// expect-stdout: fib(30) = 832040
+// expect-stdout: primes below 2000: 303
+// expect-stdout: sum of primes below 2000: 277050
+// expect-stdout: gcd(1071, 462) = 21
+// expect-stdout: collatz(27) = 111
+// expect-stdout: factorial(20) = 2432902008176640000
+fun fib(n: u32): u64 {
+    var a: u64 = 0
+    var b: u64 = 1
+    var i: u32 = 0
+    while i < n {
+        val next = a + b
+        a = b
+        b = next
+        i += 1
+    }
+    return a
+}
+
+fun is_prime(n: u32): bool {
+    if n < 2 { return false }
+    var d: u32 = 2
+    while d * d <= n {
+        if n % d == 0 { return false }
+        d += 1
+    }
+    return true
+}
+
+fun gcd(a: u32, b: u32): u32 {
+    var x = a
+    var y = b
+    while y != 0 {
+        val t = y
+        y = x % y
+        x = t
+    }
+    return x
+}
+
+fun collatz(start: u32): u32 {
+    var n = start
+    var steps: u32 = 0
+    while n != 1 {
+        if n % 2 == 0 { n = n / 2 } else { n = n * 3 + 1 }
+        steps += 1
+    }
+    return steps
+}
+
+fun factorial(n: u64): u64 {
+    var r: u64 = 1
+    var i: u64 = 2
+    while i <= n {
+        r = r * i
+        i += 1
+    }
+    return r
+}
+
+fun main() {
+    println("fib(30) = {fib(30)}")
+    var count: u32 = 0
+    var sum: u32 = 0
+    val limit: u32 = 2000
+    for n in 0..<limit {
+        if is_prime(n) {
+            count += 1
+            sum += n
+        }
+    }
+    println("primes below 2000: {count}")
+    println("sum of primes below 2000: {sum}")
+    println("gcd(1071, 462) = {gcd(1071, 462)}")
+    println("collatz(27) = {collatz(27)}")
+    println("factorial(20) = {factorial(20)}")
+}

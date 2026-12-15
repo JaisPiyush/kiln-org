@@ -15,3 +15,4 @@ One file per decision, numbered. The language spec is the source of truth and co
 | [0007](0007-val-needs-a-value-in-v0.md) | `val` without a value is an error in v0 | Proposed |
 | [0008](0008-error-code-numbering.md) | Error code ranges | Proposed |
 | [0009](0009-saturating-multiply-assignment.md) | Add `*\|=` for symmetry with `+\|=` and `-\|=` | Proposed |
+| [0010](0010-c-backend-shape.md) | How the v0 C backend is built: no KIR, inline `defer`, error codes, runtime routines | Proposed |

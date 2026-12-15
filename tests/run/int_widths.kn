@@ -1,0 +1,28 @@
+// target: qemu
+// expect-stdout: 4095 0 -2048
+// expect-stdout: -9223372036854775808 -9223371972 -291172003
+// expect-stdout: 2147483648 abc bcd0
+// expect-stdout: 128 -56 4 27
+// expect-stdout: 5000000000 25000000000 -1
+// expect-stdout: 1 0 1
+fun main() {
+    val a: u12 = 4000
+    val b: u12 = 95
+    println("{a +| b} {a -| 4001} {(-2000 as i12) -| 100}")
+    val d: i64 = -9223372036854775807
+    println("{d - 1} {d / 1000000007} {d % 1000000007}")
+    val one: u32 = 1
+    val x: u16 = 0xABCD
+    println("{one << 31} {x >> 4:x} {x << 4:x}")
+    val m: i8 = -128
+    val w: u7 = 100
+    println("{m as u8} {(200 as u8) as i8} {w as u3} {~w}")
+    val big: u64 = 5000000000
+    val five: u64 = 5
+    println("{big} {big * five} {(0 as i64) - 1}")
+    println("{(7 as u32).bit(0) as u8} {(8 as u32).bit(0) as u8} {(8 as u32).bit(3) as u8}")
+}
+
+fun u32.bit(n: u5): bool {
+    return (self >> n) & 1 == 1
+}

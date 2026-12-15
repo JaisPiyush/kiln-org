@@ -1,0 +1,32 @@
+// target: qemu
+// expect-stdout: none
+// expect-stdout: some 5
+// expect-stdout: 9
+// expect-stdout: 5
+// expect-stdout: 1
+struct Point {
+    x: u8
+    y: u8
+}
+
+fun find(items: Array<u8, 4>, want: u8): u8? {
+    for item in items {
+        if item == want { return item }
+    }
+    return null
+}
+
+fun main() {
+    val items: Array<u8, 4> = [1, 3, 5, 7]
+    val missing = find(items, 4)
+    if missing == null { println("none") }
+    if val v = find(items, 5) {
+        println("some {v}")
+    }
+    val d = find(items, 4) ?: 9
+    println("{d}")
+    val maybe: Point? = Point(x: 5, y: 6)
+    println("{maybe?.x ?: 0}")
+    val nothing: Point? = null
+    println("{nothing?.x ?: 1}")
+}

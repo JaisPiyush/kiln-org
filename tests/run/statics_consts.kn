@@ -1,0 +1,21 @@
+// target: qemu
+// expect-stdout: 1 2 3
+// expect-stdout: 200 8 15
+// expect-stdout: 7 3
+val BASE = 100
+val DOUBLE = BASE * 2
+val SIZE: u32 = 4
+static mut counter: u32 = 0
+static LIMIT: u8 = 8
+static table: Array<u8, 4> = [3, 5, 7, 9]
+
+fun tick(): u32 {
+    counter += 1
+    return counter
+}
+
+fun main() {
+    println("{tick()} {tick()} {tick()}")
+    println("{DOUBLE} {LIMIT} {table[0] + table[1] + table[2] - 0}")
+    println("{table[2]} {SIZE - 1}")
+}

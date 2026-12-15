@@ -1,0 +1,11 @@
+// target: qemu
+// expect-stdout: 30
+// expect-stdout: panic: index out of bounds
+// expect-exit: 101
+fun main() {
+    val data: Array<u8, 4> = [10, 20, 30, 40]
+    var i: u32 = 2
+    println("{data[i]}")
+    i += 2
+    println("{data[i]}")
+}
