@@ -83,6 +83,7 @@ impl Checker<'_> {
         let m = match name {
             "into_output" => IntoOutput,
             "into_input" => IntoInput,
+            "into_alt" => IntoAlt(0),
             "toggle" => Toggle,
             "set_high" => SetHigh,
             "set_low" => SetLow,
@@ -94,13 +95,13 @@ impl Checker<'_> {
                     "E0394",
                     span,
                     msg,
-                    "pins have into_output, into_input, toggle, set_high, set_low, is_high and is_low",
+                    "pins have into_output, into_input, into_alt, toggle, set_high, set_low, is_high and is_low",
                 );
                 return Ty::Err;
             }
         };
         let ok = match m {
-            IntoOutput | IntoInput => true,
+            IntoOutput | IntoInput | IntoAlt(_) => true,
             Toggle | SetHigh | SetLow => mode == PinMode::Output,
             IsHigh | IsLow => mode == PinMode::Input,
         };
@@ -131,11 +132,32 @@ impl Checker<'_> {
         args: &[Arg],
     ) -> Ty {
         let span = self.span_of(e);
-        if !args.is_empty() {
+        let mut m = m;
+        if let PinMethod::IntoAlt(_) = m {
+            // The function number is part of the pin's type, so it has to be written out.
+            let f = match args {
+                [a] => match &self.ast.expr(a.value).kind {
+                    ExprKind::Int(v) if *v <= 9 => Some(*v as u8),
+                    _ => None,
+                },
+                _ => None,
+            };
+            let Some(f) = f else {
+                self.err_help(
+                    "E0398",
+                    span,
+                    "`into_alt` takes one function number from 0 to 9, written as a number",
+                    "for example `p.GP0.into_alt(2)`; the RP2040 functions are 1 SPI, 2 UART, 3 I2C, 4 PWM, 5 SIO, 6 PIO0, 7 PIO1, 8 clock, 9 USB",
+                );
+                return Ty::Err;
+            };
+            m = PinMethod::IntoAlt(f);
+        } else if !args.is_empty() {
             self.err("E0364", span, "a pin method takes no arguments");
         }
         self.pin_ops.insert(e.0, (n, m));
         match m {
+            PinMethod::IntoAlt(f) => Ty::Pin(n, PinMode::Alt(f)),
             PinMethod::IntoOutput => Ty::Pin(n, PinMode::Output),
             PinMethod::IntoInput => Ty::Pin(n, PinMode::Input),
             PinMethod::Toggle | PinMethod::SetHigh | PinMethod::SetLow => Ty::Void,

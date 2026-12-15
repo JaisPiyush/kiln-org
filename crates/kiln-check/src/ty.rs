@@ -82,10 +82,14 @@ pub enum PinMode {
     Free,
     Output,
     Input,
+    /// Handed to a peripheral function (`FUNCSEL` 0 to 9 on the RP2040).
+    Alt(u8),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum PinMethod {
+    /// `into_alt(n)`; the number is filled in from the call's argument.
+    IntoAlt(u8),
     IntoOutput,
     IntoInput,
     Toggle,
@@ -96,11 +100,12 @@ pub enum PinMethod {
 }
 
 impl PinMode {
-    pub fn name(self) -> &'static str {
+    pub fn name(self) -> String {
         match self {
-            PinMode::Free => "unconfigured",
-            PinMode::Output => "an output",
-            PinMode::Input => "an input",
+            PinMode::Free => "unconfigured".into(),
+            PinMode::Output => "an output".into(),
+            PinMode::Input => "an input".into(),
+            PinMode::Alt(f) => format!("set to function {f}"),
         }
     }
 }

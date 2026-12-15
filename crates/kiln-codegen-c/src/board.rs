@@ -34,6 +34,25 @@ impl Gen<'_> {
     fn pin_helper(&mut self, m: PinMethod) -> &'static str {
         self.reg_macros();
         let (name, body) = match m {
+            PinMethod::IntoAlt(_) => {
+                let wait = if self.mocked() {
+                    String::new()
+                } else {
+                    format!(
+                        "    while ((KN_RD(0x{:x}u) & 0x120u) != 0x120u) {{\n    }}\n",
+                        RESETS + 8
+                    )
+                };
+                (
+                    "kn_pin_into_alt",
+                    format!(
+                        "    KN_WR(0x{r:x}u, KN_RD(0x{r:x}u) & ~0x120u);\n{wait}    KN_WR(0x{sio:x}u, 1u << n); /* stop driving from the SIO block */\n    KN_WR(0x{io:x}u + 8u * n + 4u, f); /* FUNCSEL: the peripheral's function */\n",
+                        r = RESETS,
+                        io = IO_BANK0,
+                        sio = SIO + 0x28,
+                    ),
+                )
+            }
             PinMethod::IntoOutput | PinMethod::IntoInput => {
                 let oe = if m == PinMethod::IntoOutput {
                     0x24
@@ -93,8 +112,13 @@ impl Gen<'_> {
         };
         if self.helper_done.insert(name.into()) {
             let ret = "void";
+            let params = if name == "kn_pin_into_alt" {
+                "uint8_t n, uint32_t f"
+            } else {
+                "uint8_t n"
+            };
             self.helpers
-                .push_str(&format!("static {ret} {name}(uint8_t n)\n{{\n{body}}}\n\n"));
+                .push_str(&format!("static {ret} {name}({params})\n{{\n{body}}}\n\n"));
         }
         name
     }
@@ -111,13 +135,23 @@ impl Gen<'_> {
         };
         let pin = self.rv(*base);
         let f = self.pin_helper(m);
-        let call = format!("{f}({pin})");
+        let call = match m {
+            PinMethod::IntoAlt(func) => format!("{f}({pin}, {func}u)"),
+            _ => format!("{f}({pin})"),
+        };
         match m {
-            PinMethod::IntoOutput | PinMethod::IntoInput | PinMethod::IsHigh | PinMethod::IsLow => {
+            PinMethod::IntoOutput
+            | PinMethod::IntoInput
+            | PinMethod::IntoAlt(_)
+            | PinMethod::IsHigh
+            | PinMethod::IsLow => {
                 if want || matches!(m, PinMethod::IsHigh | PinMethod::IsLow) {
                     // The helper has a side effect for `into_*`, so write it as a statement and
                     // leave the pin's number behind.
-                    if matches!(m, PinMethod::IntoOutput | PinMethod::IntoInput) {
+                    if matches!(
+                        m,
+                        PinMethod::IntoOutput | PinMethod::IntoInput | PinMethod::IntoAlt(_)
+                    ) {
                         self.line(&format!("{call};"));
                         return pin;
                     }

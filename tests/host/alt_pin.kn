@@ -1,0 +1,26 @@
+import board.rp2040.Peripherals
+import svd "../../chips/rp2040/RP2040.svd" as rp
+
+@test
+fun into_alt_selects_the_peripheral_function() {
+    val p = Peripherals.take()
+    val tx = p.GP0.into_alt(2)
+    assert(rp.IO_BANK0.GPIO0_CTRL.read().FUNCSEL == 2)
+}
+
+@test
+fun into_alt_stops_the_sio_block_driving_the_pin() {
+    val p = Peripherals.take()
+    val rx = p.GP1.into_alt(2)
+    assert(rp.SIO.GPIO_OE_CLR.peek() == 1 << 1)
+}
+
+@test
+fun an_alt_pin_can_become_an_output_again() {
+    val p = Peripherals.take()
+    val tx = p.GP0.into_alt(2)
+    var led = tx.into_output()
+    led.toggle()
+    assert(rp.IO_BANK0.GPIO0_CTRL.read().FUNCSEL == 5)
+    assert(rp.SIO.GPIO_OUT_XOR.peek() == 1)
+}

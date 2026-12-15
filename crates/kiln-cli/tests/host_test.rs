@@ -175,3 +175,18 @@ fn sim_outcomes_blames_the_last_test_started() {
     assert!(o[0].failure.is_none());
     assert_eq!(o[1].failure.as_deref(), Some("panic: no"));
 }
+
+#[test]
+fn into_alt_sets_the_function_select() {
+    if !have_clang() {
+        return;
+    }
+    let out = kiln()
+        .args(["test", "tests/host/alt_pin.kn"])
+        .current_dir(root())
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{text}{}", String::from_utf8_lossy(&out.stderr));
+    assert!(text.contains("3 passed, 0 failed"), "{text}");
+}

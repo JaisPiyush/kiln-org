@@ -10,5 +10,8 @@ app Demo {
         val down = button.is_low()
         val up = button.is_high()
         val again = led.into_input()
+        val tx = p.GP0.into_alt(2)
+        val back = tx.into_output()
+        back.toggle()
     }
 }

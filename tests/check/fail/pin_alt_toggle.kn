@@ -1,0 +1,8 @@
+import board.rp2040.Peripherals
+
+app Demo {
+    task main(p: Peripherals) {
+        val tx = p.GP0.into_alt(2)
+        tx.toggle()   //~ ERROR E0395
+    }
+}

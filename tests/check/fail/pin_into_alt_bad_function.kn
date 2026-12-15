@@ -1,0 +1,7 @@
+import board.rp2040.Peripherals
+
+app Demo {
+    task main(p: Peripherals) {
+        val tx = p.GP0.into_alt(12)   //~ ERROR E0398
+    }
+}

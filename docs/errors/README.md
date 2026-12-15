@@ -22,6 +22,7 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 | E0392 | `@test` functions |
 | E0394–E0396 | The board layer: pins and `Peripherals` |
 | E0397 | `@export` |
+| E0398 | `into_alt` |
 | E0412 | A pin used twice |
 
 ## All codes
@@ -88,4 +89,5 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 - [E0395](E0395.md): A pin method does not fit the pin's mode
 - [E0396](E0396.md): `Peripherals.take()` outside a test
 - [E0397](E0397.md): This function cannot be exported to C
+- [E0398](E0398.md): `into_alt` needs a function number
 - [E0412](E0412.md): A pin is already used

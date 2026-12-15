@@ -15,9 +15,13 @@ The spec's blinky is eight lines: `import board.rp2040.Peripherals`, `task main(
 5. **`into_output` releases `IO_BANK0` and `PADS_BANK0` from reset itself** and sets FUNCSEL 5 (SIO) and the output enable. It does not touch the clocks.
 6. **Tests:** `Peripherals.take()` inside a `@test` function makes the pins (E0396 elsewhere). Under `kiln test` the pin operations write the register model, so a test can assert on them with `peek()` (ADR 0018) and the reset wait is skipped.
 
+## Addendum: `into_alt`
+
+`pin.into_alt(n)` (n a written number 0 to 9, else E0398) sets FUNCSEL to `n` and stops the SIO block driving the pin. The type is `Pin<GPn, Alt<n>>`; an alt pin has no `toggle` or `is_high` (E0395) and can be turned back into an output or input. There is no peripheral driver to hand it to yet.
+
 ## Not done
 
-`board.kn` and board files that name pins (`val STATUS_LED = GP25`), `into_alt`, pin-mux conflict reports with two call sites, passing pins to drivers (needs `consuming` and user generics), moves of a pin variable (`led.into_input()` leaves `led` usable), pull-ups and drive strength, and any chip but the RP2040. The QEMU target has no such pins: a program that uses them does not link there.
+`board.kn` and board files that name pins (`val STATUS_LED = GP25`), pin-mux conflict reports with two call sites, passing pins to drivers (needs `consuming` and user generics), moves of a pin variable (`led.into_input()` leaves `led` usable), pull-ups and drive strength, and any chip but the RP2040. The QEMU target has no such pins: a program that uses them does not link there.
 
 ## Consequences
 
