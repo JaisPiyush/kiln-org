@@ -1,0 +1,10 @@
+import board.rp2040.Peripherals
+
+app Demo {
+    task main(p: Peripherals) {
+        loop {
+            val a = p.GP2.into_output()   //~ ERROR E0412
+            a.toggle()
+        }
+    }
+}

@@ -1,0 +1,12 @@
+import board.rp2040.Peripherals
+
+app Demo {
+    task main(p: Peripherals) {
+        val fast = true
+        if fast {
+            val a = p.GP2.into_output()
+            a.set_high()
+        }
+        val b = p.GP2.into_input()   //~ ERROR E0412
+    }
+}

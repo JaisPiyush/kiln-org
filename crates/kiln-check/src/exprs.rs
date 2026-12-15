@@ -424,9 +424,11 @@ impl Checker<'_> {
             ExprKind::If { cond, then, els } => self.check_if(cond, then, *els, expected),
             ExprKind::When { subject, arms } => self.check_when(*subject, arms, expected, span),
             ExprKind::Loop { body, .. } => {
+                let pins = self.pin_uses.clone();
                 self.push_loop(true);
                 self.check_block(body, None);
                 let l = self.pop_loop();
+                self.pins_in_loop(&pins);
                 if l.has_break {
                     l.break_ty.unwrap_or(Ty::Void)
                 } else {
@@ -436,9 +438,11 @@ impl Checker<'_> {
             ExprKind::While { cond, body, .. } => {
                 self.push_scope();
                 self.check_condition(cond);
+                let pins = self.pin_uses.clone();
                 self.push_loop(false);
                 self.check_block(body, None);
                 self.pop_loop();
+                self.pins_in_loop(&pins);
                 self.pop_scope();
                 Ty::Void
             }
@@ -448,7 +452,9 @@ impl Checker<'_> {
                 body,
                 ..
             } => {
+                let pins = self.pin_uses.clone();
                 self.check_for(binding, *iter, body);
+                self.pins_in_loop(&pins);
                 Ty::Void
             }
             ExprKind::Select(_) | ExprKind::Lock { .. } => Ty::Unknown,
@@ -1194,6 +1200,24 @@ impl Checker<'_> {
         }
     }
 
+    /// A pin taken inside a loop body is taken again on the next turn.
+    fn pins_in_loop(&mut self, before: &std::collections::BTreeMap<u8, Span>) {
+        let new: Vec<(u8, Span)> = self
+            .pin_uses
+            .iter()
+            .filter(|(n, _)| !before.contains_key(*n))
+            .map(|(n, sp)| (*n, *sp))
+            .collect();
+        for (n, sp) in new {
+            self.err_help(
+                "E0412",
+                sp,
+                format!("GP{n} is taken inside a loop, so the second turn takes it again"),
+                "take the pin before the loop and use the value inside it",
+            );
+        }
+    }
+
     fn check_if(
         &mut self,
         cond: &Condition,
@@ -1203,12 +1227,16 @@ impl Checker<'_> {
     ) -> Ty {
         self.push_scope();
         self.check_condition(cond);
+        // Each branch starts from the pins taken so far; afterwards all of them count as taken.
+        let base = self.pin_uses.clone();
         let exp = expected.filter(|t| els.is_some() && !t.is_poison());
         let tt = self.check_block(then, exp);
         self.pop_scope();
         // Without `else` there is no value; whoever needs one reports the mismatch.
         let Some(els) = els else { return Ty::Void };
+        let after_then = std::mem::replace(&mut self.pin_uses, base);
         let te = self.check_expr(els, exp);
+        self.pin_uses.extend(after_then);
         let branches = vec![(then.span, tt), (self.span_of(els), te)];
         self.merge_branches(branches, expected)
     }
@@ -1254,7 +1282,10 @@ impl Checker<'_> {
         let mut cov = Coverage::default();
         let mut has_else = false;
         let mut branches = Vec::new();
+        let base = self.pin_uses.clone();
+        let mut taken = base.clone();
         for arm in arms {
+            self.pin_uses = base.clone();
             self.push_scope();
             if arm.is_else {
                 has_else = true;
@@ -1275,7 +1306,9 @@ impl Checker<'_> {
             let t = self.check_expr(arm.body, expected);
             branches.push((self.span_of(arm.body), t));
             self.pop_scope();
+            taken.extend(std::mem::take(&mut self.pin_uses));
         }
+        self.pin_uses = taken;
         self.check_exhaustive(subject_ty.as_ref(), &cov, has_else, span);
         if branches.is_empty() {
             Ty::Never

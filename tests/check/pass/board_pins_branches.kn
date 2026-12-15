@@ -1,0 +1,14 @@
+import board.rp2040.Peripherals
+
+app Demo {
+    task main(p: Peripherals) {
+        val fast = true
+        if fast {
+            val a = p.GP2.into_output()
+            a.set_high()
+        } else {
+            val b = p.GP2.into_input()
+            val down = b.is_low()
+        }
+    }
+}
