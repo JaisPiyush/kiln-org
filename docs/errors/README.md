@@ -17,6 +17,9 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 | E0360–E0365 | Registers from `import svd`, names from `import c` |
 | E0370–E0371 | Quantities: `500.ms`, `48.MHz`, `3.3.V` |
 | E0380–E0381 | `comptime` evaluation |
+| E0390 | `embed` |
+| E0391 | `every` blocks |
+| E0392 | `@test` functions |
 
 ## All codes
 
@@ -75,3 +78,6 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 - [E0371](E0371.md): An operator does not work on these quantities
 - [E0380](E0380.md): This cannot be evaluated at compile time
 - [E0381](E0381.md): A comptime computation failed
+- [E0390](E0390.md): `embed` cannot read the file
+- [E0391](E0391.md): This `every` block cannot be scheduled
+- [E0392](E0392.md): A `@test` function has the wrong shape

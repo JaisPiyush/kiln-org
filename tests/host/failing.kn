@@ -1,0 +1,18 @@
+import svd "../../chips/rp2040/RP2040.svd" as rp
+
+// A tiny driver: put GPIO25 under the control of the SIO block and make it an output.
+fun led_init() {
+    rp.IO_BANK0.GPIO25_CTRL.write(.{ FUNCSEL: 5 })
+    rp.SIO.GPIO_OE_SET.write(.{ GPIO_OE_SET: 1 << 25 })
+}
+
+fun led_on() {
+    rp.SIO.GPIO_OUT_SET.write(.{ GPIO_OUT_SET: 1 << 25 })
+}
+
+@test
+fun a_failing_test_is_reported() {
+    println("about to fail")
+    assert(1 + 1 == 3)
+}
+

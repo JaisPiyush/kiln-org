@@ -1,6 +1,7 @@
 //! The pieces of the `kiln` command that tests also use: running the compiler on a file, and
 //! building and running the C it produces.
 
+pub mod host_test;
 pub mod project;
 pub mod rp2040;
 pub mod toolchain;
@@ -37,6 +38,7 @@ pub fn load_hardware(
     use kiln_syntax::ast::{ExprKind, ForeignDirective, ForeignLang, ImportKind};
     let dir = dir.to_path_buf();
     let mut hw = kiln_check::Hardware::default();
+    load_embeds(parsed, &dir, &mut hw);
     for imp in &parsed.file.imports {
         let ImportKind::Foreign {
             lang,
@@ -111,6 +113,41 @@ pub fn builtin_svd(name: &str) -> Option<&'static str> {
     }
 }
 
+/// Reads every file named by `embed("…")`, relative to the program.
+fn load_embeds(parsed: &kiln_syntax::Parsed, dir: &std::path::Path, hw: &mut kiln_check::Hardware) {
+    use kiln_syntax::ast::{ExprKind, StrPart};
+    for e in &parsed.ast.exprs {
+        let ExprKind::Call { callee, args } = &e.kind else {
+            continue;
+        };
+        if !matches!(&parsed.ast.expr(*callee).kind, ExprKind::Ident { name, .. } if name == "embed")
+        {
+            continue;
+        }
+        let Some(a) = args.first() else { continue };
+        let path: Option<String> = match &parsed.ast.expr(a.value).kind {
+            ExprKind::Str { parts, .. } => parts
+                .iter()
+                .map(|p| match p {
+                    StrPart::Lit(s) => Some(s.as_str()),
+                    StrPart::Interp { .. } => None,
+                })
+                .collect(),
+            ExprKind::RawStr(s) => Some(s.clone()),
+            _ => None,
+        };
+        let Some(path) = path else { continue };
+        match std::fs::read(dir.join(&path)) {
+            Ok(b) => {
+                hw.embeds.insert(path, b);
+            }
+            Err(err) => {
+                hw.embed_errors.insert(path, err.to_string());
+            }
+        }
+    }
+}
+
 /// Everything from source text to C: parse, check, generate.
 pub fn compile_to_c(file: &SourceFile, entry: bool) -> Result<String, Vec<Diagnostic>> {
     let base = std::path::Path::new(&file.name)
@@ -127,6 +164,25 @@ pub fn compile_to_c_in(
     cb: &toolchain::CBuild,
     entry: bool,
 ) -> Result<String, Vec<Diagnostic>> {
+    compile_with(file, base, cb, entry, false)
+}
+
+/// C for the host test runner: the `@test` functions, registers modelled in memory.
+pub fn compile_tests_in(
+    file: &SourceFile,
+    base: &std::path::Path,
+    cb: &toolchain::CBuild,
+) -> Result<String, Vec<Diagnostic>> {
+    compile_with(file, base, cb, true, true)
+}
+
+fn compile_with(
+    file: &SourceFile,
+    base: &std::path::Path,
+    cb: &toolchain::CBuild,
+    entry: bool,
+    test: bool,
+) -> Result<String, Vec<Diagnostic>> {
     let parsed = kiln_syntax::parse(&file.text);
     if !parsed.diags.is_empty() {
         return Err(parsed.diags);
@@ -141,6 +197,7 @@ pub fn compile_to_c_in(
     }
     let opts = kiln_codegen_c::Options {
         entry,
+        test,
         comptime: ct.values,
     };
     kiln_codegen_c::generate(file, &parsed, &checked, &opts)

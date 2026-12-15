@@ -16,7 +16,33 @@ impl Checker<'_> {
         let item = ast.item(id);
         match &item.kind {
             ItemKind::Fun(f) => {
+                if item
+                    .decorators
+                    .iter()
+                    .any(|d| d.path.len() == 1 && d.path[0].name == "test")
+                    && (!f.params.is_empty() || !f.generics.is_empty())
+                {
+                    self.err_help(
+                        "E0392",
+                        f.name.span,
+                        "a `@test` function takes no parameters",
+                        "write `@test fun name() { … }`",
+                    );
+                }
                 if let Some(&fid) = self.fun_of_item.get(&id) {
+                    if item
+                        .decorators
+                        .iter()
+                        .any(|d| d.path.len() == 1 && d.path[0].name == "test")
+                        && !matches!(self.funs[fid].ret, Ty::Void | Ty::Err | Ty::Unknown)
+                    {
+                        self.err_help(
+                            "E0392",
+                            f.name.span,
+                            "a `@test` function returns nothing",
+                            "a test passes when it ends and fails when an `assert` or a panic stops it",
+                        );
+                    }
                     self.check_fun(fid, f);
                 }
             }
@@ -171,7 +197,8 @@ impl Checker<'_> {
     pub(crate) fn check_event(&mut self, e: &EventBlock) {
         match &e.head {
             EventHead::Every(x) => {
-                self.check_expr(*x, None);
+                let t = self.check_expr(*x, Some(&Ty::Qty(Dim::Time)));
+                self.coerce(self.ast.expr(*x).span, &t, &Ty::Qty(Dim::Time));
             }
             EventHead::On(_) | EventHead::After(_) => {
                 // Inside a task body the v0 pass has not seen it, so report it here.

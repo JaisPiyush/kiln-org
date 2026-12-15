@@ -1,0 +1,4 @@
+@test
+fun adds(): u32 {   //~ ERROR E0392
+    return 1
+}

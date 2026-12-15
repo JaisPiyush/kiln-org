@@ -10,6 +10,7 @@
 
 mod cimp;
 mod collect;
+mod embed;
 mod exprs;
 pub mod hw;
 mod stmts;
@@ -54,6 +55,8 @@ pub struct Checked {
     pub c_consts: BTreeMap<u32, i64>,
     /// The value of each quantity literal such as `500.ms`, by the start offset of its unit name.
     pub units: BTreeMap<u32, u32>,
+    /// The bytes of each file `embed` reads, by the path as written.
+    pub embeds: BTreeMap<String, Vec<u8>>,
 }
 
 /// Checks a parsed file that imports no hardware. Call only when parsing produced no errors.
@@ -66,6 +69,8 @@ pub fn check_with(parsed: &Parsed, hw: &Hardware) -> Checked {
     let (module, mut diags) = kiln_resolve::resolve(parsed);
     diags.extend(v0::check(parsed));
     let mut c = Checker::new(parsed, module);
+    c.embeds = hw.embeds.clone();
+    c.embed_errors = hw.embed_errors.clone();
     c.collect_chips(hw);
     c.collect_cmods(hw);
     c.collect();
@@ -93,6 +98,7 @@ pub fn check_with(parsed: &Parsed, hw: &Hardware) -> Checked {
         cmods: c.cmods,
         c_consts: c.c_consts,
         units: c.units,
+        embeds: c.embeds,
     }
 }
 
@@ -167,6 +173,8 @@ pub(crate) struct Checker<'a> {
     pub ctx: Vec<FnCtx>,
     pub chips: Vec<kiln_svd::Device>,
     pub chip_alias: BTreeMap<String, usize>,
+    pub embeds: BTreeMap<String, Vec<u8>>,
+    pub embed_errors: BTreeMap<String, String>,
     pub reg_ops: BTreeMap<u32, RegAccess>,
     pub reg_fields: BTreeMap<u32, RegField>,
     pub cmods: Vec<kiln_cimport::CModule>,
@@ -199,6 +207,8 @@ impl<'a> Checker<'a> {
             ctx: Vec::new(),
             chips: Vec::new(),
             chip_alias: BTreeMap::new(),
+            embeds: BTreeMap::new(),
+            embed_errors: BTreeMap::new(),
             reg_ops: BTreeMap::new(),
             reg_fields: BTreeMap::new(),
             cmods: Vec::new(),

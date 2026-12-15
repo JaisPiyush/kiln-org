@@ -21,6 +21,9 @@ pub struct Hardware {
     pub c: BTreeMap<String, kiln_cimport::CModule>,
     /// Why a header could not be read, by alias, for the error message.
     pub c_errors: BTreeMap<String, String>,
+    /// The files `embed("…")` names, by the path as written, and why any could not be read.
+    pub embeds: BTreeMap<String, Vec<u8>>,
+    pub embed_errors: BTreeMap<String, String>,
 }
 
 /// The four things a register can do.
@@ -30,6 +33,8 @@ pub enum RegMethod {
     Write,
     Modify,
     Clear,
+    /// The register's whole value as the test model holds it; only `kiln test` can run it.
+    Peek,
 }
 
 /// One field a `write` or `modify` sets.
@@ -44,6 +49,7 @@ pub struct FieldWrite {
 #[derive(Clone, Debug)]
 pub enum RegOp {
     Read,
+    Peek,
     /// Writes `base | fields`: `base` is the register's reset value with the given fields cleared.
     Write {
         base: u64,
@@ -159,6 +165,7 @@ impl Checker<'_> {
                     "write" => RegMethod::Write,
                     "modify" => RegMethod::Modify,
                     "clear" => RegMethod::Clear,
+                    "peek" => RegMethod::Peek,
                     _ => {
                         let msg = format!(
                             "register `{}` has no member `{name}`",
@@ -168,7 +175,7 @@ impl Checker<'_> {
                             "E0360",
                             span,
                             msg,
-                            "a register has `read`, `write`, `modify` and `clear`",
+                            "a register has `read`, `write`, `modify` and `clear`, and `peek` in tests",
                         );
                         return Ty::Err;
                     }
@@ -229,10 +236,18 @@ impl Checker<'_> {
             t
         };
         match m {
-            RegMethod::Read | RegMethod::Write | RegMethod::Modify | RegMethod::Clear => {}
+            RegMethod::Read
+            | RegMethod::Write
+            | RegMethod::Modify
+            | RegMethod::Clear
+            | RegMethod::Peek => {}
         }
         let readable = reg.fields.iter().any(|f| f.access.can_read());
         match m {
+            RegMethod::Peek => {
+                self.no_args(args, span, "peek");
+                ret(Ty::u32(), self, RegOp::Peek)
+            }
             RegMethod::Read => {
                 self.no_args(args, span, "read");
                 if !readable {

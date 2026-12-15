@@ -22,3 +22,5 @@ One file per decision, numbered. The language spec is the source of truth and co
 | [0014](0014-the-formatter.md) | How `kiln fmt` formats: line breaks stay, output is proven token-identical | Proposed |
 | [0015](0015-quantities-and-units.md) | Quantities: six dimensions as typed `u32`s, `500.ms` computed at compile time | Proposed |
 | [0016](0016-comptime-evaluation.md) | Compile-time evaluation: a new `kiln-comptime` stage, tables as `static const` | Proposed |
+| [0017](0017-every-blocks.md) | `app`, `task` and `every` in v0: SysTick, a scheduler loop, WFI | Proposed |
+| [0018](0018-kiln-test-on-the-host.md) | `kiln test`: `@test` functions, a native build, a register model, one process per test | Proposed |

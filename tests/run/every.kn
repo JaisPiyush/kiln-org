@@ -1,0 +1,23 @@
+// target: qemu
+// expect-stdout: start
+// expect-stdout: fast 1
+// expect-stdout: fast 2
+// expect-stdout: slow
+// expect-stdout: done 5
+app Ticker {
+    task main() {
+        println("start")
+        var fast: u32 = 0
+        var total: u32 = 0
+        every 20.ms {
+            fast += 1
+            total += 1
+            if fast <= 2 { println("fast {fast}") }
+            if total == 5 {
+                println("done {total}")
+                return
+            }
+        }
+        every 70.ms { println("slow") }
+    }
+}

@@ -1,0 +1,9 @@
+// target: qemu
+// expect-stdout: 7 75 105 255
+// expect-stdout: true
+val BLOB = comptime embed("assets/blob.bin")
+
+fun main() {
+    println("{BLOB.len} {BLOB[0]} {BLOB[1]} {BLOB[6]}")
+    println("{BLOB[5] == 0}")
+}

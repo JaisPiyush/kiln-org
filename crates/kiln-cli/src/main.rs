@@ -19,6 +19,7 @@ const USAGE: &str = "usage: kiln new <name> [--board rp2040|qemu]
        kiln build --target rp2040 <file.kn> [-o out]
                                         build out.elf and out.uf2 for a Raspberry Pi Pico
        kiln run <file.kn>               build it and run it in QEMU
+       kiln test [file.kn]              run the `@test` functions on this computer
        kiln explain <E0xxx>             print the page for an error code";
 
 fn main() -> ExitCode {
@@ -36,6 +37,7 @@ fn main() -> ExitCode {
         Some("explain") => explain_command(&args[1..]),
         Some("new") => new_command(&args[1..]),
         Some("fmt") => fmt_command(&args[1..]),
+        Some("test") => test_command(&args[1..]),
         _ => {
             eprintln!("{USAGE}");
             ExitCode::from(2)
@@ -488,4 +490,100 @@ fn fmt_command(args: &[String]) -> ExitCode {
         }
     }
     ExitCode::from(status)
+}
+
+/// `kiln test`: the `@test` functions of a file, or of the project's `src/main.kn`.
+fn test_command(args: &[String]) -> ExitCode {
+    let (file, base, cb) = match args {
+        [] => {
+            let proj = match project::find(Path::new(".")) {
+                Ok(p) => p,
+                Err(Failure::Usage(m) | Failure::Env(m)) => {
+                    eprintln!("{m}");
+                    return ExitCode::from(2);
+                }
+                Err(Failure::Program(..)) => return ExitCode::from(1),
+            };
+            let main = proj.root.join("src").join("main.kn");
+            let file = match read_source(&main.to_string_lossy()) {
+                Ok(f) => f,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return ExitCode::from(3);
+                }
+            };
+            let cb = match project::c_build(&proj) {
+                Ok(c) => c,
+                Err(Failure::Usage(m) | Failure::Env(m)) => {
+                    eprintln!("{m}");
+                    return ExitCode::from(2);
+                }
+                Err(Failure::Program(..)) => return ExitCode::from(1),
+            };
+            (file, proj.root.join("src"), cb)
+        }
+        [path] => {
+            let file = match read_source(path) {
+                Ok(f) => f,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return ExitCode::from(3);
+                }
+            };
+            let base = Path::new(path)
+                .parent()
+                .map(Path::to_path_buf)
+                .unwrap_or_default();
+            let cb = toolchain::CBuild {
+                includes: vec![base.clone()],
+                ..toolchain::CBuild::default()
+            };
+            (file, base, cb)
+        }
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+    let dir = std::env::temp_dir().join(format!("kiln-test-{}", std::process::id()));
+    let result = kiln_cli::host_test::build(&file, &base, &cb, &dir);
+    let exe = match result {
+        Ok(e) => e,
+        Err(kiln_cli::host_test::HostError::Program(diags)) => {
+            eprint!("{}", render_all(&diags, &file));
+            return ExitCode::from(1);
+        }
+        Err(kiln_cli::host_test::HostError::Env(m)) => {
+            eprintln!("{m}");
+            return ExitCode::from(3);
+        }
+    };
+    let outcomes = kiln_cli::host_test::run_all(&exe);
+    let _ = std::fs::remove_dir_all(&dir);
+    let outcomes = match outcomes {
+        Ok(o) => o,
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::from(3);
+        }
+    };
+    let mut failed = 0;
+    for o in &outcomes {
+        match &o.failure {
+            None => println!("test {} ... ok", o.name),
+            Some(why) => {
+                failed += 1;
+                println!("test {} ... FAILED", o.name);
+                for line in why.lines() {
+                    println!("    {line}");
+                }
+            }
+        }
+    }
+    println!("{} passed, {failed} failed", outcomes.len() - failed);
+    if failed > 0 {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    }
 }

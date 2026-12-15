@@ -29,7 +29,7 @@ impl Gen<'_> {
                     });
                 }
             }
-            StmtKind::Event(_) => self.unsupported("`every` blocks"),
+            StmtKind::Event(_) => self.unsupported("`every` blocks inside other statements"),
             StmtKind::Item(_) => self.unsupported("declarations inside functions"),
         }
     }

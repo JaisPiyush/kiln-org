@@ -1,0 +1,5 @@
+app Demo {
+    task main() {
+        every 1500.us { }   //~ ERROR E0391
+    }
+}

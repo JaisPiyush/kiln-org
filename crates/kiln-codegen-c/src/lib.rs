@@ -12,6 +12,7 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
 mod comptime;
+mod events;
 mod exprs;
 mod fmt;
 mod ints;
@@ -30,6 +31,9 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct Options {
     /// Also emit `kn_program_main`, which the runtime calls: it initialises statics and runs `main`.
     pub entry: bool,
+    /// Build for the host's test runner: registers are a model, and the program is the `@test`
+    /// functions instead of `main`.
+    pub test: bool,
     /// The value of each `comptime` expression, by `ExprId` (from `kiln_comptime::evaluate`).
     pub comptime: BTreeMap<u32, kiln_comptime::Value>,
 }
@@ -155,6 +159,11 @@ pub(crate) struct Gen<'a> {
 
     pub fun_names: BTreeMap<usize, String>,
     pub fun_decls: BTreeMap<usize, &'a FunDecl>,
+    /// The tasks of the `app`, by function index, and the `every` blocks written beside them.
+    pub task_decls: BTreeMap<usize, &'a TaskDecl>,
+    pub app_events: Vec<&'a EventBlock>,
+    /// True while generating the app's `main` task.
+    pub in_main_task: bool,
     pub globals: BTreeMap<String, Global>,
     pub main_fid: Option<usize>,
 
@@ -191,6 +200,9 @@ impl<'a> Gen<'a> {
             opts,
             diags: Vec::new(),
             ct_done: BTreeSet::new(),
+            task_decls: BTreeMap::new(),
+            app_events: Vec::new(),
+            in_main_task: false,
             span: Span::default(),
             types: String::new(),
             helpers: String::new(),
@@ -330,12 +342,22 @@ impl<'a> Gen<'a> {
     fn run(&mut self) {
         self.collect_names();
         self.assign_error_codes();
-        let fids: Vec<usize> = self.fun_decls.keys().copied().collect();
+        let mut fids: Vec<usize> = self.fun_decls.keys().copied().collect();
+        fids.extend(self.task_decls.keys().copied());
+        if !self.opts.test {
+            // Tests are only part of the program under `kiln test`.
+            let tests = self.test_fids();
+            fids.retain(|f| !tests.contains(f));
+        }
         for fid in fids {
             self.gen_fun(fid);
         }
         self.gen_statics();
-        self.gen_entry();
+        if self.opts.test {
+            self.gen_tests();
+        } else {
+            self.gen_entry();
+        }
     }
 
     fn collect_names(&mut self) {
@@ -368,15 +390,12 @@ impl<'a> Gen<'a> {
                 ItemKind::Static { name, .. } => {
                     self.globals.insert(name.name.clone(), Global::Static);
                 }
-                ItemKind::App(_) => {
-                    self.span = item.span;
-                    self.unsupported("`app` blocks");
-                }
+                ItemKind::App(a) => self.collect_app(a, item.span),
                 _ => {}
             }
         }
         match self.main_fid {
-            Some(fid) if self.opts.entry => {
+            Some(fid) if self.opts.entry && !self.opts.test => {
                 let sig = &self.ck.funs[fid];
                 let ok_ret = match &sig.ret {
                     Ty::Void => true,
@@ -397,7 +416,7 @@ impl<'a> Gen<'a> {
                     );
                 }
             }
-            None if self.opts.entry && self.diags.is_empty() => {
+            None if self.opts.entry && !self.opts.test && self.diags.is_empty() => {
                 self.diags.push(
                     Diagnostic::error(
                         "E0261",
@@ -408,6 +427,46 @@ impl<'a> Gen<'a> {
                 );
             }
             _ => {}
+        }
+    }
+
+    fn collect_app(&mut self, a: &'a AppDecl, span: Span) {
+        for m in &a.members {
+            match m {
+                AppMember::Event(e) => self.app_events.push(e),
+                AppMember::Item(id) => match &self.ast.item(*id).kind {
+                    ItemKind::Task(t) => {
+                        let Some(&fid) = self.ck.fun_of_item.get(id) else {
+                            continue;
+                        };
+                        if !t.params.is_empty() {
+                            self.span = t.name.span;
+                            self.unsupported("task parameters (the board's peripherals)");
+                            continue;
+                        }
+                        self.fun_names
+                            .insert(fid, format!("kn_task_{}", t.name.name));
+                        self.task_decls.insert(fid, t);
+                        if t.name.name == "main" {
+                            self.main_fid = Some(fid);
+                        }
+                    }
+                    ItemKind::Fun(f) => {
+                        let Some(&fid) = self.ck.fun_of_item.get(id) else {
+                            continue;
+                        };
+                        self.fun_names.insert(fid, format!("kn_{}", f.name.name));
+                        self.fun_decls.insert(fid, f);
+                        self.globals.insert(f.name.name.clone(), Global::Fun);
+                    }
+                    _ => {}
+                },
+                AppMember::Shared { .. } => {}
+            }
+        }
+        if self.main_fid.is_none() && !self.app_events.is_empty() {
+            self.span = span;
+            self.unsupported("`every` blocks in an `app` with no `main` task");
         }
     }
 
@@ -449,15 +508,22 @@ impl<'a> Gen<'a> {
     // ------------------------------------------------------------ functions
 
     fn gen_fun(&mut self, fid: usize) {
-        let Some(decl) = self.fun_decls.get(&fid).copied() else {
-            return;
-        };
-        let Some(body) = &decl.body else { return };
+        // A function, or a task, which is a function that is called once.
+        let (name_span, ast_params, body): (Span, &[Param], &Block) =
+            if let Some(decl) = self.fun_decls.get(&fid).copied() {
+                let Some(body) = &decl.body else { return };
+                (decl.name.span, &decl.params, body)
+            } else if let Some(t) = self.task_decls.get(&fid).copied() {
+                (t.name.span, &t.params, &t.body)
+            } else {
+                return;
+            };
+        self.in_main_task = self.task_decls.contains_key(&fid) && self.main_fid == Some(fid);
         let sig = self.ck.funs[fid].clone();
         let Some(name) = self.fun_names.get(&fid).cloned() else {
             return;
         };
-        self.span = decl.name.span;
+        self.span = name_span;
         self.f = FnState::new(sig.ret.clone());
         self.out.clear();
         self.indent = 0;
@@ -502,7 +568,7 @@ impl<'a> Gen<'a> {
                 }
             }
         }
-        for (p, ps) in decl.params.iter().zip(&sig.params) {
+        for (p, ps) in ast_params.iter().zip(&sig.params) {
             let c = self.ctype(&ps.ty);
             let by_ptr = ps.conv == Convention::Inout
                 || (ps.conv == Convention::Borrowed && by_pointer(&ps.ty));
@@ -527,7 +593,7 @@ impl<'a> Gen<'a> {
         };
         let head = format!("{ret} {name}({plist})");
 
-        self.mark(decl.name.span);
+        self.mark(name_span);
         self.line(&head);
         self.line("{");
         self.indent += 1;
@@ -545,8 +611,32 @@ impl<'a> Gen<'a> {
     /// Emits a function body: the statements, then the tail as the returned value.
     fn fn_body(&mut self, body: &Block, ret: &Ty) {
         self.f.dead = false;
-        for s in &body.stmts {
+        for (i, s) in body.stmts.iter().enumerate() {
+            if matches!(s.kind, StmtKind::Event(_)) {
+                self.scheduler(&body.stmts[i..]);
+                break;
+            }
             self.stmt(s);
+        }
+        if self.in_main_task && !self.f.dead && !self.app_events.is_empty() {
+            self.scheduler(&[]);
+        }
+        if self.f.dead
+            && let Some(t) = body.tail
+            && body
+                .stmts
+                .iter()
+                .any(|s| matches!(s.kind, StmtKind::Event(_)))
+        {
+            self.diags.push(
+                Diagnostic::error(
+                    "E0391",
+                    self.ast.expr(t).span,
+                    "nothing can follow an `every` block: the blocks run forever",
+                )
+                .with_help("move this statement above the first `every`"),
+            );
+            return;
         }
         if let Some(tail) = body.tail {
             self.mark(self.ast.expr(tail).span);
@@ -621,6 +711,60 @@ impl<'a> Gen<'a> {
                 }
             }
         }
+    }
+
+    /// The `@test` functions, by function index.
+    fn test_fids(&self) -> Vec<usize> {
+        let mut out = Vec::new();
+        for &id in &self.parsed.file.items {
+            let item = self.ast.item(id);
+            let is_test = item
+                .decorators
+                .iter()
+                .any(|d| d.path.len() == 1 && d.path[0].name == "test");
+            if is_test
+                && matches!(item.kind, ItemKind::Fun(_))
+                && let Some(&fid) = self.ck.fun_of_item.get(&id)
+            {
+                out.push(fid);
+            }
+        }
+        out
+    }
+
+    /// The table the host runner reads: each `@test` function's name and a way to call it.
+    fn gen_tests(&mut self) {
+        let mut names = Vec::new();
+        for &id in &self.parsed.file.items.clone() {
+            let item = self.ast.item(id);
+            let is_test = item
+                .decorators
+                .iter()
+                .any(|d| d.path.len() == 1 && d.path[0].name == "test");
+            if let ItemKind::Fun(f) = &item.kind
+                && is_test
+                && let Some(&fid) = self.ck.fun_of_item.get(&id)
+                && let Some(c) = self.fun_names.get(&fid)
+            {
+                names.push((f.name.name.clone(), c.clone()));
+            }
+        }
+        let mut t = String::new();
+        t.push_str(&format!(
+            "const uint32_t kn_test_count = {}u;\n",
+            names.len()
+        ));
+        t.push_str("const char *const kn_test_names[] = {");
+        for (n, _) in &names {
+            t.push_str(&format!(" \"{n}\","));
+        }
+        t.push_str(" 0 };\n");
+        t.push_str("void kn_test_run(uint32_t i)\n{\n    switch (i) {\n");
+        for (i, (_, c)) in names.iter().enumerate() {
+            t.push_str(&format!("    case {i}u:\n        {c}();\n        break;\n"));
+        }
+        t.push_str("    default:\n        break;\n    }\n}\n");
+        self.defs.push_str(&t);
     }
 
     fn gen_entry(&mut self) {

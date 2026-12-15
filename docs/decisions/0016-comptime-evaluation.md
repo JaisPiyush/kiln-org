@@ -15,9 +15,13 @@ The spec lets `comptime` build constant tables (`val CRC_TABLE = comptime make_c
 5. **`kiln check` and `kiln build` both run the evaluator**, so a bad `comptime` is reported before any C is written.
 6. **`comptime` has the reach of a postfix expression**: write `comptime { a + b }` when the whole sum is meant.
 
+## `embed`
+
+`embed("path")` has the type `Array<u8, N>`, with N the file's size. The checker does no file I/O, so the command line reads each named file (path relative to the source file) and passes the bytes in `Hardware::embeds`; the evaluator turns them into an array and the backend writes a `static const` table. Files over 1 MiB, missing files and non-string arguments are E0390.
+
 ## Not done yet
 
-`embed("file")`, `comptime` parameters and generics, structs and floats in `comptime` (so the spec's `math.sin` table), user decorators, and `ItemKind::Comptime` blocks at the top level.
+`comptime` parameters and generics, structs and floats in `comptime` (so the spec's `math.sin` table), user decorators, and `ItemKind::Comptime` blocks at the top level.
 
 ## Consequences
 

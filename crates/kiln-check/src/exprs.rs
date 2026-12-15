@@ -731,6 +731,9 @@ impl Checker<'_> {
     fn check_call(&mut self, e: ExprId, callee: ExprId, args: &[Arg]) -> Ty {
         let ast = self.ast;
         let span = self.span_of(e);
+        if let Some(t) = self.embed_call(callee, args, span) {
+            return t;
+        }
         let ct = self.check_expr(callee, None);
         match ct {
             Ty::FunItem(f) => {

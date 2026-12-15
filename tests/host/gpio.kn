@@ -1,0 +1,36 @@
+import svd "../../chips/rp2040/RP2040.svd" as rp
+
+// A tiny driver: put GPIO25 under the control of the SIO block and make it an output.
+fun led_init() {
+    rp.IO_BANK0.GPIO25_CTRL.write(.{ FUNCSEL: 5 })
+    rp.SIO.GPIO_OE_SET.write(.{ GPIO_OE_SET: 1 << 25 })
+}
+
+fun led_on() {
+    rp.SIO.GPIO_OUT_SET.write(.{ GPIO_OUT_SET: 1 << 25 })
+}
+
+@test
+fun init_selects_the_sio_function() {
+    led_init()
+    assert(rp.IO_BANK0.GPIO25_CTRL.read().FUNCSEL == 5)
+}
+
+@test
+fun init_makes_the_pin_an_output() {
+    led_init()
+    assert(rp.SIO.GPIO_OE_SET.peek() == (1 << 25))
+}
+
+@test
+fun led_on_sets_only_its_pin() {
+    led_on()
+    val v = rp.SIO.GPIO_OUT_SET.peek()
+    assert(v == (1 << 25))
+}
+
+@test
+fun tests_do_not_share_registers() {
+    // Each test runs in its own process, so nothing written by the others is visible here.
+    assert(rp.SIO.GPIO_OE_SET.peek() == 0)
+}

@@ -21,9 +21,34 @@ impl Gen<'_> {
             }
         };
         let place = format!("(*(volatile {cty} *)(uintptr_t)0x{:x}u)", acc.addr);
+        // In a test build every access goes to the host's register model instead.
+        let test = self.opts.test;
+        let addr = acc.addr;
+        let bits = acc.bits;
+        let load = move |place: &str| {
+            if test {
+                format!("kn_mock_read(0x{addr:x}u, {bits}u)")
+            } else {
+                format!("(uint32_t){place}")
+            }
+        };
+        let store = move |place: &str, value: &str| {
+            if test {
+                format!("kn_mock_write(0x{addr:x}u, {bits}u, (uint32_t)({value}));")
+            } else {
+                format!("{place} = ({cty})({value});")
+            }
+        };
         match acc.op {
+            RegOp::Peek => {
+                if !test {
+                    self.unsupported("`peek`, which only works under `kiln test`");
+                    return "0".into();
+                }
+                format!("kn_mock_read(0x{addr:x}u, {bits}u)")
+            }
             RegOp::Read => {
-                let v = format!("((uint32_t){place})");
+                let v = format!("({})", load(&place));
                 if want {
                     v
                 } else {
@@ -37,7 +62,7 @@ impl Gen<'_> {
                     let v = self.rv(f.value);
                     terms.push(format!("((uint32_t)({v}) << {})", f.shift));
                 }
-                self.line(&format!("{place} = ({cty})({});", terms.join(" | ")));
+                self.line(&store(&place, &terms.join(" | ")));
                 String::new()
             }
             RegOp::Modify { keep, fields } => {
@@ -47,14 +72,14 @@ impl Gen<'_> {
                     vals.push(format!("((uint32_t)({v}) << {})", f.shift));
                 }
                 let t = self.new_tmp();
-                self.line(&format!("uint32_t {t} = (uint32_t){place};"));
+                self.line(&format!("uint32_t {t} = {};", load(&place)));
                 let mut terms = vec![format!("({t} & 0x{keep:x}u)")];
                 terms.extend(vals);
-                self.line(&format!("{place} = ({cty})({});", terms.join(" | ")));
+                self.line(&store(&place, &terms.join(" | ")));
                 String::new()
             }
             RegOp::Clear { mask } => {
-                self.line(&format!("{place} = ({cty})0x{mask:x}u;"));
+                self.line(&store(&place, &format!("0x{mask:x}u")));
                 String::new()
             }
         }

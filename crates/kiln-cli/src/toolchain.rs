@@ -71,6 +71,19 @@ pub fn find_probe_rs() -> Option<PathBuf> {
     )
 }
 
+/// Finds clang alone, which is all the host tests need.
+pub fn find_clang() -> Option<PathBuf> {
+    find(
+        "clang",
+        "KILN_CLANG",
+        &[
+            "/opt/homebrew/opt/llvm/bin",
+            "/usr/local/opt/llvm/bin",
+            "/usr/lib/llvm-18/bin",
+        ],
+    )
+}
+
 /// Finds the build tools. QEMU is only needed to run, so its absence is not an error here.
 pub fn find_tools() -> Result<Tools, Vec<String>> {
     let clang = find(

@@ -1,0 +1,2 @@
+val F = comptime embed("assets/nope.bin")   //~ ERROR E0390
+fun main() {}

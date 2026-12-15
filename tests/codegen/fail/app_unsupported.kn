@@ -1,4 +1,4 @@
-app Demo {   //~ ERROR E0260
-    task main() {
+app Demo {
+    task main(x: u32) {   //~ ERROR E0260
     }
 }

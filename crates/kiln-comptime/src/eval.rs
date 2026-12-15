@@ -504,6 +504,30 @@ impl<'a> Eval<'a> {
         let ExprKind::Ident { name, .. } = &self.ast.expr(callee).kind else {
             return Err(unsupported(span, "this call"));
         };
+        if name == "embed" && !self.funs.contains_key("embed") {
+            let path = args
+                .first()
+                .and_then(|a| match &self.ast.expr(a.value).kind {
+                    ExprKind::Str { parts, .. } => Some(
+                        parts
+                            .iter()
+                            .map(|p| match p {
+                                StrPart::Lit(s) => s.as_str(),
+                                StrPart::Interp { .. } => "",
+                            })
+                            .collect::<String>(),
+                    ),
+                    ExprKind::RawStr(s) => Some(s.clone()),
+                    _ => None,
+                });
+            let bytes = path.and_then(|p| self.ck.embeds.get(&p));
+            return match bytes {
+                Some(b) => Ok(Value::Array(
+                    b.iter().map(|&x| Value::Int(i128::from(x))).collect(),
+                )),
+                None => Err(unsupported(span, "this `embed`")),
+            };
+        }
         let Some(&item) = self.funs.get(name) else {
             return Err(unsupported(span, &format!("calling `{name}`")));
         };

@@ -22,6 +22,11 @@ extern void kn_panic_bytes(const uint8_t *p, uint32_t n) __attribute__((noreturn
 extern void kn_print_bytes(const uint8_t *p, uint32_t n);
 extern void kn_print_cstr(const char *s);
 extern void kn_print_nl(void);
+extern uint32_t kn_mock_read(uint32_t addr, uint32_t bits);
+extern void kn_mock_write(uint32_t addr, uint32_t bits, uint32_t value);
+extern void kn_rt_timer_start(void);
+extern uint32_t kn_rt_millis(void);
+extern void kn_rt_wfi(void);
 extern void kn_print_u64(uint64_t v, uint32_t base, uint32_t width, char fill, bool upper);
 extern void kn_print_i64(int64_t v, uint32_t width, char fill);
 extern void kn_print_bool(bool b);

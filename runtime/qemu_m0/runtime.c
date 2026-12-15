@@ -174,6 +174,30 @@ __attribute__((noreturn)) static void fault(void)
     halt(102);
 }
 
+/* QEMU's microbit machine does not say what its clock is; ticks are only as exact as that. */
+#define KN_CPU_HZ 16000000u
+
+/* ---- timer: SysTick counts milliseconds; `every` blocks sleep with WFI between ticks ------ */
+
+#define SYST_CSR (*(volatile uint32_t *)0xE000E010u)
+#define SYST_RVR (*(volatile uint32_t *)0xE000E014u)
+#define SYST_CVR (*(volatile uint32_t *)0xE000E018u)
+
+static volatile uint32_t kn_ticks;
+
+void kn_systick(void) { kn_ticks++; }
+
+uint32_t kn_rt_millis(void) { return kn_ticks; }
+
+void kn_rt_timer_start(void)
+{
+    SYST_RVR = (KN_CPU_HZ / 1000u) - 1u;
+    SYST_CVR = 0;
+    SYST_CSR = 7u; /* enable, interrupt, processor clock */
+}
+
+void kn_rt_wfi(void) { __asm__ volatile("wfi"); }
+
 typedef void (*vector_fn)(void);
 
 __attribute__((section(".vectors"), used)) static const vector_fn vectors[] = {
@@ -181,4 +205,9 @@ __attribute__((section(".vectors"), used)) static const vector_fn vectors[] = {
     kn_reset,                /* reset */
     fault,                   /* NMI */
     fault,                   /* HardFault */
+    0, 0, 0, 0, 0, 0, 0,     /* reserved */
+    fault,                   /* SVCall */
+    0, 0,                    /* reserved */
+    fault,                   /* PendSV */
+    kn_systick,              /* SysTick */
 };

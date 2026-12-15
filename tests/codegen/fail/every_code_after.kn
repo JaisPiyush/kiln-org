@@ -1,0 +1,6 @@
+app Demo {
+    task main() {
+        every 10.ms { }
+        println("never")   //~ ERROR E0391
+    }
+}

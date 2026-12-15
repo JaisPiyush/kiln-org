@@ -1,30 +1,32 @@
-// Blinks the LED on a Raspberry Pi Pico (GPIO25) with a plain loop and a busy-wait.
+// Blinks the LED on a Raspberry Pi Pico (GPIO25) twice a second.
 import svd "../chips/rp2040/RP2040.svd" as rp
 
-// Reading a register is a volatile load, so the optimiser cannot delete this wait.
-// At the 6.5 MHz the chip starts on, 250000 turns take a fraction of a second.
-fun delay(turns: u32) {
-    var i: u32 = 0
-    while i < turns {
-        rp.SIO.CPUID.read()
-        i += 1
+// Hands GPIO25 to the SIO block and makes it an output.
+fun led_init() {
+    rp.IO_BANK0.GPIO25_CTRL.write(.{ FUNCSEL: 5 })       // 5 = driven by the SIO block
+    rp.SIO.GPIO_OE_SET.write(.{ GPIO_OE_SET: 1 << 25 })  // make GPIO25 an output
+}
+
+app Blinky {
+    task main() {
+        // Peripherals start in reset. Release the pin blocks and wait until they are ready.
+        rp.RESETS.RESET.modify(.{ IO_BANK0: 0, PADS_BANK0: 0 })
+        var ready = false
+        while !ready {
+            val done = rp.RESETS.RESET_DONE.read()
+            ready = done.IO_BANK0 && done.PADS_BANK0
+        }
+        led_init()
+
+        // The core sleeps between ticks.
+        every 500.ms { rp.SIO.GPIO_OUT_XOR.write(.{ GPIO_OUT_XOR: 1 << 25 }) }
     }
 }
 
-fun main() {
-    // Peripherals start in reset. Release the pin blocks and wait until they are ready.
-    rp.RESETS.RESET.modify(.{ IO_BANK0: 0, PADS_BANK0: 0 })
-    var ready = false
-    while !ready {
-        val done = rp.RESETS.RESET_DONE.read()
-        ready = done.IO_BANK0 && done.PADS_BANK0
-    }
-
-    rp.IO_BANK0.GPIO25_CTRL.write(.{ FUNCSEL: 5 })       // 5 = driven by the SIO block
-    rp.SIO.GPIO_OE_SET.write(.{ GPIO_OE_SET: 1 << 25 })  // make GPIO25 an output
-
-    loop {
-        rp.SIO.GPIO_OUT_XOR.write(.{ GPIO_OUT_XOR: 1 << 25 })
-        delay(250000)
-    }
+// `kiln test` runs this on your computer, against a model of the chip's registers.
+@test
+fun led_init_makes_gpio25_an_output() {
+    led_init()
+    assert(rp.IO_BANK0.GPIO25_CTRL.read().FUNCSEL == 5)
+    assert(rp.SIO.GPIO_OE_SET.peek() == 1 << 25)
 }
