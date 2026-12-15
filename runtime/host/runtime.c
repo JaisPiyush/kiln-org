@@ -1,7 +1,8 @@
 /* Kiln runtime for `kiln test` on the host.
  *
  * Output goes to stdout, a panic prints its message and exits with status 101, and registers are
- * a small model: a write is remembered, a read gives the last value written (0 before that).
+ * a model: a write is remembered, a read gives the last value written (the reset value before
+ * that), and every write is counted and numbered so a test can check their order.
  * The runner starts this program once per test: `host --list` prints the names, `host N` runs
  * test N.
  */
@@ -69,36 +70,63 @@ __attribute__((noreturn)) void kn_panic_bytes(const uint8_t *p, uint32_t n)
 static struct {
     uint32_t addr;
     uint32_t value;
+    uint32_t writes; /* how many writes */
+    uint32_t last;   /* place of the last write among all writes, from 1 */
 } mock[MOCK_MAX];
 static uint32_t mock_len;
+static uint32_t mock_seq;
 
-uint32_t kn_mock_read(uint32_t addr, uint32_t bits)
+static uint32_t mask(uint32_t value, uint32_t bits)
 {
-    for (uint32_t i = 0; i < mock_len; i++) {
-        if (mock[i].addr == addr) {
-            return bits == 32 ? mock[i].value : mock[i].value & ((1u << bits) - 1u);
-        }
-    }
-    return 0;
+    return bits == 32 ? value : value & ((1u << bits) - 1u);
 }
 
-void kn_mock_write(uint32_t addr, uint32_t bits, uint32_t value)
+/* The slot of a register, or -1 if nobody has written it (and `create` is false). */
+static int find(uint32_t addr, bool create)
 {
-    if (bits < 32) {
-        value &= (1u << bits) - 1u;
-    }
     for (uint32_t i = 0; i < mock_len; i++) {
         if (mock[i].addr == addr) {
-            mock[i].value = value;
-            return;
+            return (int)i;
         }
+    }
+    if (!create) {
+        return -1;
     }
     if (mock_len == MOCK_MAX) {
         kn_panic("the register model is full");
     }
     mock[mock_len].addr = addr;
-    mock[mock_len].value = value;
-    mock_len++;
+    mock[mock_len].value = 0;
+    mock[mock_len].writes = 0;
+    mock[mock_len].last = 0;
+    return (int)mock_len++;
+}
+
+/* A register nobody wrote has its reset value. */
+uint32_t kn_mock_read(uint32_t addr, uint32_t bits, uint32_t reset)
+{
+    int i = find(addr, false);
+    return mask(i < 0 ? reset : mock[i].value, bits);
+}
+
+void kn_mock_write(uint32_t addr, uint32_t bits, uint32_t value)
+{
+    int i = find(addr, true);
+    mock[i].value = mask(value, bits);
+    mock[i].writes++;
+    mock[i].last = ++mock_seq;
+}
+
+uint32_t kn_mock_writes(uint32_t addr)
+{
+    int i = find(addr, false);
+    return i < 0 ? 0 : mock[i].writes;
+}
+
+uint32_t kn_mock_last_write(uint32_t addr)
+{
+    int i = find(addr, false);
+    return i < 0 ? 0 : mock[i].last;
 }
 
 /* `every` blocks do not run on the host. */

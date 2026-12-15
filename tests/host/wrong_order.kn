@@ -1,0 +1,13 @@
+import svd "../../chips/rp2040/RP2040.svd" as rp
+
+// The driver enables the output before it sets the function; a test that checks the order fails.
+fun start() {
+    rp.SIO.GPIO_OE_SET.write(.{ GPIO_OE_SET: 1 << 25 })
+    rp.IO_BANK0.GPIO25_CTRL.write(.{ FUNCSEL: 5 })
+}
+
+@test
+fun the_function_is_set_before_the_output_is_enabled() {
+    start()
+    assert(rp.IO_BANK0.GPIO25_CTRL.last_write() < rp.SIO.GPIO_OE_SET.last_write())
+}

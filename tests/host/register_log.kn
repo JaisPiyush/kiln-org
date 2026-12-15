@@ -1,0 +1,30 @@
+import svd "../../chips/rp2040/RP2040.svd" as rp
+
+// A driver that must set the function before it enables the output.
+fun start() {
+    rp.IO_BANK0.GPIO25_CTRL.write(.{ FUNCSEL: 5 })
+    rp.SIO.GPIO_OE_SET.write(.{ GPIO_OE_SET: 1 << 25 })
+}
+
+@test
+fun the_function_is_set_before_the_output_is_enabled() {
+    start()
+    val ctrl = rp.IO_BANK0.GPIO25_CTRL.last_write()
+    val oe = rp.SIO.GPIO_OE_SET.last_write()
+    assert(ctrl != 0)
+    assert(ctrl < oe)
+}
+
+@test
+fun writes_are_counted() {
+    assert(rp.SIO.GPIO_OUT_XOR.writes() == 0)
+    rp.SIO.GPIO_OUT_XOR.write(.{ GPIO_OUT_XOR: 1 })
+    rp.SIO.GPIO_OUT_XOR.write(.{ GPIO_OUT_XOR: 1 })
+    assert(rp.SIO.GPIO_OUT_XOR.writes() == 2)
+}
+
+@test
+fun a_register_nobody_wrote_has_its_reset_value() {
+    // RESETS.RESET starts with every block in reset (0x01ffffff).
+    assert(rp.RESETS.RESET.peek() == 0x01ffffff)
+}

@@ -40,6 +40,26 @@ fn passing_tests_exit_zero() {
 }
 
 #[test]
+fn the_register_log_checks_order_counts_and_reset_values() {
+    if !have_clang() {
+        return;
+    }
+    let run = |file: &str| {
+        kiln()
+            .args(["test", file])
+            .current_dir(root())
+            .output()
+            .unwrap()
+    };
+    let ok = run("tests/host/register_log.kn");
+    let text = String::from_utf8_lossy(&ok.stdout);
+    assert!(ok.status.success(), "{text}");
+    assert!(text.contains("3 passed, 0 failed"), "{text}");
+    let bad = run("tests/host/wrong_order.kn");
+    assert_eq!(bad.status.code(), Some(1));
+}
+
+#[test]
 fn a_failing_test_is_named_and_the_exit_code_is_one() {
     if !have_clang() {
         return;

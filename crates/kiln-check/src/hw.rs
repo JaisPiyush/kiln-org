@@ -35,6 +35,10 @@ pub enum RegMethod {
     Clear,
     /// The register's whole value as the test model holds it; only `kiln test` can run it.
     Peek,
+    /// How many times a test wrote the register.
+    Writes,
+    /// The place of the register's last write among all writes in the test; 0 if none.
+    LastWrite,
 }
 
 /// One field a `write` or `modify` sets.
@@ -50,6 +54,8 @@ pub struct FieldWrite {
 pub enum RegOp {
     Read,
     Peek,
+    Writes,
+    LastWrite,
     /// Writes `base | fields`: `base` is the register's reset value with the given fields cleared.
     Write {
         base: u64,
@@ -72,6 +78,8 @@ pub enum RegOp {
 pub struct RegAccess {
     pub addr: u64,
     pub bits: u32,
+    /// The value the register has after reset, which the host test model starts from.
+    pub reset: u64,
     pub op: RegOp,
 }
 
@@ -82,6 +90,13 @@ pub struct RegField {
     pub mask: u64,
     /// A one-bit field reads as `bool`.
     pub is_bool: bool,
+}
+
+fn name_of(m: RegMethod) -> &'static str {
+    match m {
+        RegMethod::Writes => "writes",
+        _ => "last_write",
+    }
 }
 
 impl Checker<'_> {
@@ -166,6 +181,8 @@ impl Checker<'_> {
                     "modify" => RegMethod::Modify,
                     "clear" => RegMethod::Clear,
                     "peek" => RegMethod::Peek,
+                    "writes" => RegMethod::Writes,
+                    "last_write" => RegMethod::LastWrite,
                     _ => {
                         let msg = format!(
                             "register `{}` has no member `{name}`",
@@ -175,7 +192,7 @@ impl Checker<'_> {
                             "E0360",
                             span,
                             msg,
-                            "a register has `read`, `write`, `modify` and `clear`, and `peek` in tests",
+                            "a register has `read`, `write`, `modify` and `clear`, and `peek`, `writes` and `last_write` in tests",
                         );
                         return Ty::Err;
                     }
@@ -230,9 +247,18 @@ impl Checker<'_> {
         let reg = self.reg(c, p, r).clone();
         let name = reg.name.clone();
         let bits = reg.size;
+        let reset = reg.reset_value;
         let addr = self.chips[c].peripherals[p].base + reg.offset;
         let ret = |t: Ty, s: &mut Self, op: RegOp| {
-            s.reg_ops.insert(e.0, RegAccess { addr, bits, op });
+            s.reg_ops.insert(
+                e.0,
+                RegAccess {
+                    addr,
+                    bits,
+                    reset,
+                    op,
+                },
+            );
             t
         };
         match m {
@@ -240,10 +266,21 @@ impl Checker<'_> {
             | RegMethod::Write
             | RegMethod::Modify
             | RegMethod::Clear
-            | RegMethod::Peek => {}
+            | RegMethod::Peek
+            | RegMethod::Writes
+            | RegMethod::LastWrite => {}
         }
         let readable = reg.fields.iter().any(|f| f.access.can_read());
         match m {
+            RegMethod::Writes | RegMethod::LastWrite => {
+                self.no_args(args, span, name_of(m));
+                let op = if m == RegMethod::Writes {
+                    RegOp::Writes
+                } else {
+                    RegOp::LastWrite
+                };
+                ret(Ty::u32(), self, op)
+            }
             RegMethod::Peek => {
                 self.no_args(args, span, "peek");
                 ret(Ty::u32(), self, RegOp::Peek)

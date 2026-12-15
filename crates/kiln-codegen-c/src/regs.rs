@@ -25,9 +25,10 @@ impl Gen<'_> {
         let test = self.opts.test;
         let addr = acc.addr;
         let bits = acc.bits;
+        let reset = acc.reset;
         let load = move |place: &str| {
             if test {
-                format!("kn_mock_read(0x{addr:x}u, {bits}u)")
+                format!("kn_mock_read(0x{addr:x}u, {bits}u, 0x{reset:x}u)")
             } else {
                 format!("(uint32_t){place}")
             }
@@ -40,12 +41,18 @@ impl Gen<'_> {
             }
         };
         match acc.op {
-            RegOp::Peek => {
+            RegOp::Peek | RegOp::Writes | RegOp::LastWrite => {
                 if !test {
-                    self.unsupported("`peek`, which only works under `kiln test`");
+                    self.unsupported(
+                        "`peek`, `writes` and `last_write`, which only work under `kiln test`",
+                    );
                     return "0".into();
                 }
-                format!("kn_mock_read(0x{addr:x}u, {bits}u)")
+                match acc.op {
+                    RegOp::Peek => format!("kn_mock_read(0x{addr:x}u, {bits}u, 0x{reset:x}u)"),
+                    RegOp::Writes => format!("kn_mock_writes(0x{addr:x}u)"),
+                    _ => format!("kn_mock_last_write(0x{addr:x}u)"),
+                }
             }
             RegOp::Read => {
                 let v = format!("({})", load(&place));

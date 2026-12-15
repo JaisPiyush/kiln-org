@@ -17,7 +17,7 @@ impl Gen<'_> {
         // Under `kiln test` the registers are the host's model, and nothing resets.
         let (rd, wr) = if self.opts.test {
             (
-                "kn_mock_read((uint32_t)(a), 32u)",
+                "kn_mock_read((uint32_t)(a), 32u, 0u)",
                 "kn_mock_write((uint32_t)(a), 32u, (v))",
             )
         } else {
