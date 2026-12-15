@@ -692,6 +692,10 @@ impl Gen<'_> {
             Shl | Shr => return self.shift(op, l, r),
             _ => {}
         }
+        // Ohm's law mixes two kinds of quantity and rescales: mV / ohm is 1000 uA.
+        if let Some(text) = self.ohms_law(op, l, r) {
+            return text;
+        }
         // A quantity is a `u32` here; the checker has already matched the dimensions.
         let t = match self.operand_ty(l, r) {
             Ty::Qty(_) => Ty::u32(),
@@ -757,6 +761,26 @@ impl Gen<'_> {
                 self.unsupported("this operator on this type");
                 "0".into()
             }
+        }
+    }
+
+    fn ohms_law(&mut self, op: BinOp, l: ExprId, r: ExprId) -> Option<String> {
+        use kiln_check::Dim::{Current, Resistance, Voltage};
+        let (tl, tr) = (self.ty_of(l), self.ty_of(r));
+        let u = Ty::u32();
+        let mul = self.int_helper("mul", &u);
+        let div = self.int_helper("div", &u);
+        match (op, tl, tr) {
+            (BinOp::Div, Ty::Qty(Voltage), Ty::Qty(Resistance | Current)) => {
+                let (a, b) = self.operands(l, r, &u, &u);
+                Some(format!("{div}({mul}({a}, 1000u), {b})"))
+            }
+            (BinOp::Mul, Ty::Qty(Current), Ty::Qty(Resistance))
+            | (BinOp::Mul, Ty::Qty(Resistance), Ty::Qty(Current)) => {
+                let (a, b) = self.operands(l, r, &u, &u);
+                Some(format!("{div}({mul}({a}, {b}), 1000u)"))
+            }
+            _ => None,
         }
     }
 

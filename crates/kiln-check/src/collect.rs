@@ -18,6 +18,7 @@ fn prim_type(name: &str) -> Option<Ty> {
         "Duration" => Some(Ty::Qty(Dim::Time)),
         "Frequency" => Some(Ty::Qty(Dim::Freq)),
         "Voltage" => Some(Ty::Qty(Dim::Voltage)),
+        "Resistance" => Some(Ty::Qty(Dim::Resistance)),
         "Current" => Some(Ty::Qty(Dim::Current)),
         "DataSize" => Some(Ty::Qty(Dim::Size)),
         "Baud" => Some(Ty::Qty(Dim::Baud)),

@@ -112,6 +112,8 @@ pub enum Dim {
     Time,
     /// Hertz.
     Freq,
+    /// Ohms.
+    Resistance,
     /// Millivolts.
     Voltage,
     /// Microamperes.
@@ -127,6 +129,7 @@ impl Dim {
         match self {
             Dim::Time => "Duration",
             Dim::Freq => "Frequency",
+            Dim::Resistance => "Resistance",
             Dim::Voltage => "Voltage",
             Dim::Current => "Current",
             Dim::Size => "DataSize",
@@ -146,8 +149,12 @@ impl Dim {
             "kHz" => (Dim::Freq, 1_000, 1),
             "MHz" => (Dim::Freq, 1_000_000, 1),
             "GHz" => (Dim::Freq, 1_000_000_000, 1),
+            "Ohm" => (Dim::Resistance, 1, 1),
+            "kOhm" => (Dim::Resistance, 1_000, 1),
+            "MOhm" => (Dim::Resistance, 1_000_000, 1),
             "mV" => (Dim::Voltage, 1, 1),
             "V" => (Dim::Voltage, 1_000, 1),
+            "uA" => (Dim::Current, 1, 1),
             "mA" => (Dim::Current, 1_000, 1),
             "A" => (Dim::Current, 1_000_000, 1),
             "B" => (Dim::Size, 1, 1),

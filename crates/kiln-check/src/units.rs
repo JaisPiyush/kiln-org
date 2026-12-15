@@ -81,6 +81,15 @@ impl Checker<'_> {
         let cmp = matches!(op, Eq | Ne | Lt | Gt | Le | Ge);
         let out = |t: Ty| if cmp { Ty::Bool } else { t };
         match (tl, tr) {
+            // Ohm's law: the units are mV, uA and ohm, so each result is scaled by 1000.
+            (Ty::Qty(Dim::Voltage), Ty::Qty(Dim::Resistance)) if op == Div => Ty::Qty(Dim::Current),
+            (Ty::Qty(Dim::Voltage), Ty::Qty(Dim::Current)) if op == Div => Ty::Qty(Dim::Resistance),
+            (Ty::Qty(Dim::Current), Ty::Qty(Dim::Resistance))
+            | (Ty::Qty(Dim::Resistance), Ty::Qty(Dim::Current))
+                if op == Mul =>
+            {
+                Ty::Qty(Dim::Voltage)
+            }
             (Ty::Qty(a), Ty::Qty(b)) if a == b => match op {
                 Add | Sub | AddSat | SubSat | Eq | Ne | Lt | Gt | Le | Ge => out(tl.clone()),
                 Div => Ty::u32(),
