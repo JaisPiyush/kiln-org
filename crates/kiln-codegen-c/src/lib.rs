@@ -36,6 +36,9 @@ pub struct Options {
     /// Build for the host's test runner: registers are a model, and the program is the `@test`
     /// functions instead of `main`.
     pub test: bool,
+    /// With `test`: build for the emulator instead of the host. Registers are real memory, and
+    /// the program runs every test in order and prints each name.
+    pub sim: bool,
     /// The value of each `comptime` expression, by `ExprId` (from `kiln_comptime::evaluate`).
     pub comptime: BTreeMap<u32, kiln_comptime::Value>,
 }
@@ -757,6 +760,11 @@ impl<'a> Gen<'a> {
     }
 
     /// The table the host runner reads: each `@test` function's name and a way to call it.
+    /// Whether registers go to the host's model: only for host tests, not for `--sim`.
+    pub(crate) fn mocked(&self) -> bool {
+        self.opts.test && !self.opts.sim
+    }
+
     fn gen_tests(&mut self) {
         let mut names = Vec::new();
         for &id in &self.parsed.file.items.clone() {
@@ -788,6 +796,15 @@ impl<'a> Gen<'a> {
             t.push_str(&format!("    case {i}u:\n        {c}();\n        break;\n"));
         }
         t.push_str("    default:\n        break;\n    }\n}\n");
+        if self.opts.sim {
+            t.push_str("int kn_program_main(void)\n{\n");
+            if !self.init_body.is_empty() {
+                t.push_str("    kn_init_globals();\n");
+            }
+            t.push_str("    for (uint32_t i = 0; i < kn_test_count; i++) {\n");
+            t.push_str("        kn_print_cstr(\"test \");\n        kn_print_cstr(kn_test_names[i]);\n        kn_print_nl();\n");
+            t.push_str("        kn_test_run(i);\n    }\n    return 0;\n}\n");
+        }
         self.defs.push_str(&t);
     }
 

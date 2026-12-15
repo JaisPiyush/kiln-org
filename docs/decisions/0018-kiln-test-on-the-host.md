@@ -4,7 +4,7 @@ Status: Proposed
 
 ## Problem
 
-The spec promises `kiln test` runs a suite on the host against mocked registers, in milliseconds, with no change to the test. v0 needs the host mode only (`--sim` and `--board` come later).
+The spec promises `kiln test` runs a suite on the host against mocked registers, in milliseconds, with no change to the test. v0 needs the host mode only (`--sim` is ADR 0023; `--board` comes later).
 
 ## Decisions
 
@@ -16,7 +16,7 @@ The spec promises `kiln test` runs a suite on the host against mocked registers,
 
 ## Not done
 
-Reads in the log (only writes are numbered), a way to list every access, tests over `every` blocks (the timer is not modelled), `--sim` and `--board`, fuzzing, and tests in files other than the program's own.
+Reads in the log (only writes are numbered), a way to list every access, tests over `every` blocks (the timer is not modelled), `--board`, fuzzing, and tests in files other than the program's own.
 
 ## Consequences
 

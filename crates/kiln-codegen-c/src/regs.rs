@@ -22,7 +22,7 @@ impl Gen<'_> {
         };
         let place = format!("(*(volatile {cty} *)(uintptr_t)0x{:x}u)", acc.addr);
         // In a test build every access goes to the host's register model instead.
-        let test = self.opts.test;
+        let test = self.mocked();
         let addr = acc.addr;
         let bits = acc.bits;
         let reset = acc.reset;
@@ -42,9 +42,12 @@ impl Gen<'_> {
         };
         match acc.op {
             RegOp::Peek | RegOp::Writes | RegOp::LastWrite => {
+                if !test && self.opts.sim && matches!(acc.op, RegOp::Peek) {
+                    return format!("(uint32_t){place}");
+                }
                 if !test {
                     self.unsupported(
-                        "`peek`, `writes` and `last_write`, which only work under `kiln test`",
+                        "`peek`, `writes` and `last_write`, which only work under `kiln test` on the host",
                     );
                     return "0".into();
                 }

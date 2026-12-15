@@ -184,7 +184,7 @@ fn compile_with(
     entry: bool,
     test: bool,
 ) -> Result<String, Vec<Diagnostic>> {
-    compile_full(file, base, cb, entry, test).map(|(c, _)| c)
+    compile_full(file, base, cb, entry, test, false).map(|(c, _)| c)
 }
 
 /// Like [`compile_to_c`], also returning the prototypes of the `@export` functions.
@@ -193,7 +193,16 @@ pub fn compile_exports(
     base: &std::path::Path,
     cb: &toolchain::CBuild,
 ) -> Result<(String, Vec<String>), Vec<Diagnostic>> {
-    compile_full(file, base, cb, true, false)
+    compile_full(file, base, cb, true, false, false)
+}
+
+/// C for the emulator: the `@test` functions run in order on a real register map (`--sim`).
+pub fn compile_sim_tests_in(
+    file: &SourceFile,
+    base: &std::path::Path,
+    cb: &toolchain::CBuild,
+) -> Result<String, Vec<Diagnostic>> {
+    compile_full(file, base, cb, true, true, true).map(|(c, _)| c)
 }
 
 /// The text of the C header for a program's `@export` functions.
@@ -224,6 +233,7 @@ fn compile_full(
     cb: &toolchain::CBuild,
     entry: bool,
     test: bool,
+    sim: bool,
 ) -> Result<(String, Vec<String>), Vec<Diagnostic>> {
     let parsed = kiln_syntax::parse(&file.text);
     if !parsed.diags.is_empty() {
@@ -240,6 +250,7 @@ fn compile_full(
     let opts = kiln_codegen_c::Options {
         entry,
         test,
+        sim,
         comptime: ct.values,
     };
     kiln_codegen_c::generate_with_exports(file, &parsed, &checked, &opts)

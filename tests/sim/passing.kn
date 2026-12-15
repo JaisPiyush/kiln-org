@@ -1,0 +1,25 @@
+fun checksum(data: Slice<u8>): u32 {
+    var sum: u32 = 0
+    for b in data {
+        sum = sum * 31 + (b as u32)
+    }
+    return sum
+}
+
+@test
+fun checksum_of_zeros_is_zero() {
+    val data: Array<u8, 4> = [0, 0, 0, 0]
+    assert(checksum(data) == 0)
+}
+
+@test
+fun checksum_mixes_every_byte() {
+    val data: Array<u8, 3> = [1, 2, 3]
+    assert(checksum(data) == 1 * 31 * 31 + 2 * 31 + 3)
+}
+
+@test
+fun a_delay_returns() {
+    delay(2.ms)
+    assert(3.kHz == 3000.Hz)
+}

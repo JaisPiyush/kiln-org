@@ -19,6 +19,7 @@ Build it with `cargo build --release`; the program is `target/release/kiln`.
 kiln new blinky --board rp2040
 cd blinky
 kiln test        # runs the project's @test functions on this computer
+kiln test --sim  # the same tests in the QEMU emulator (start-up code, timing)
 kiln build       # target/kiln/debug/blinky.uf2
 ```
 
@@ -55,7 +56,7 @@ The template has two `@test` functions below it that check the pin set-up on you
 
 ## What does not work yet
 
-`board.kn` files, `into_alt`, boards other than the Pico, `on` and `after` blocks, several tasks and priorities, generics, interfaces, floats in generated code, `kiln test --sim` and `--board`, release builds, a PLL (the RP2040 runs at 12 MHz from its crystal). Nothing has run on a real Pico yet, including the UART output. Every error has a page: `kiln explain E0302`.
+`board.kn` files, `into_alt`, boards other than the Pico, `on` and `after` blocks, several tasks and priorities, generics, interfaces, floats in generated code, `kiln test --board`, release builds, a PLL (the RP2040 runs at 12 MHz from its crystal). Nothing has run on a real Pico yet, including the UART output. Every error has a page: `kiln explain E0302`.
 
 ## Developing
 

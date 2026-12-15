@@ -1,0 +1,15 @@
+@test
+fun first_passes() {
+    assert(true)
+}
+
+@test
+fun second_fails() {
+    println("about to fail")
+    assert(1 + 1 == 3)
+}
+
+@test
+fun third_never_runs() {
+    assert(true)
+}

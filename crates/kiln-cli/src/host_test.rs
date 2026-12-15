@@ -114,3 +114,54 @@ fn run_one(exe: &Path, index: usize) -> Result<Option<String>, String> {
     }
     Ok(Some(why))
 }
+
+/// `kiln test --sim`: builds the tests for the emulated Cortex-M0, runs them all in one go in
+/// QEMU and reports each. The image prints `test NAME` before each test, so after a panic the
+/// last name printed is the one that failed, and the tests after it did not run.
+pub fn run_sim(
+    file: &SourceFile,
+    base: &Path,
+    cb: &CBuild,
+    dir: &Path,
+) -> Result<Vec<Outcome>, HostError> {
+    let c = crate::compile_sim_tests_in(file, base, cb).map_err(HostError::Program)?;
+    let tools = toolchain::find_tools().map_err(|m| HostError::Env(m.join("\n")))?;
+    let elf = toolchain::build_elf_with(&tools, &c, dir, "tests", cb).map_err(HostError::Env)?;
+    let run = toolchain::run_qemu(&tools, &elf, SIM_TIMEOUT).map_err(HostError::Env)?;
+    Ok(sim_outcomes(&run.stdout, run.code))
+}
+
+const SIM_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Turns the emulator's output into one outcome per test.
+pub fn sim_outcomes(stdout: &str, code: Option<i32>) -> Vec<Outcome> {
+    let mut out: Vec<Outcome> = Vec::new();
+    let mut detail: Vec<String> = Vec::new();
+    for line in stdout.lines() {
+        match line.strip_prefix("test ") {
+            Some(name) => {
+                out.push(Outcome {
+                    name: name.to_string(),
+                    failure: None,
+                });
+                detail.clear();
+            }
+            None => detail.push(line.to_string()),
+        }
+    }
+    if code != Some(0) {
+        let why = match code {
+            None => format!("did not finish within {} seconds", SIM_TIMEOUT.as_secs()),
+            Some(c) if detail.is_empty() => format!("stopped with status {c}"),
+            Some(_) => detail.join("\n"),
+        };
+        match out.last_mut() {
+            Some(last) => last.failure = Some(why),
+            None => out.push(Outcome {
+                name: "(start-up)".into(),
+                failure: Some(why),
+            }),
+        }
+    }
+    out
+}

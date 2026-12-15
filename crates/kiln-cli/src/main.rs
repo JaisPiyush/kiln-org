@@ -21,7 +21,7 @@ const USAGE: &str = "usage: kiln new <name> [--board rp2040|qemu]
        kiln build --target rp2040 <file.kn> [-o out]
                                         build out.elf and out.uf2 for a Raspberry Pi Pico
        kiln run <file.kn>               build it and run it in QEMU
-       kiln test [file.kn]              run the `@test` functions on this computer
+       kiln test [--sim] [file.kn]      run the `@test` functions on this computer, or with --sim in QEMU
        kiln explain <E0xxx>             print the page for an error code";
 
 fn main() -> ExitCode {
@@ -531,7 +531,9 @@ fn fmt_command(args: &[String]) -> ExitCode {
 
 /// `kiln test`: the `@test` functions of a file, or of the project's `src/main.kn`.
 fn test_command(args: &[String]) -> ExitCode {
-    let (file, base, cb) = match args {
+    let sim = args.iter().any(|a| a == "--sim");
+    let args: Vec<String> = args.iter().filter(|a| *a != "--sim").cloned().collect();
+    let (file, base, cb) = match args.as_slice() {
         [] => {
             let proj = match project::find(Path::new(".")) {
                 Ok(p) => p,
@@ -583,24 +585,22 @@ fn test_command(args: &[String]) -> ExitCode {
         }
     };
     let dir = std::env::temp_dir().join(format!("kiln-test-{}", std::process::id()));
-    let result = kiln_cli::host_test::build(&file, &base, &cb, &dir);
-    let exe = match result {
-        Ok(e) => e,
+    let outcomes = if sim {
+        kiln_cli::host_test::run_sim(&file, &base, &cb, &dir)
+    } else {
+        kiln_cli::host_test::build(&file, &base, &cb, &dir).and_then(|exe| {
+            kiln_cli::host_test::run_all(&exe).map_err(kiln_cli::host_test::HostError::Env)
+        })
+    };
+    let _ = std::fs::remove_dir_all(&dir);
+    let outcomes = match outcomes {
+        Ok(o) => o,
         Err(kiln_cli::host_test::HostError::Program(diags)) => {
             eprint!("{}", render_all(&diags, &file));
             return ExitCode::from(1);
         }
         Err(kiln_cli::host_test::HostError::Env(m)) => {
             eprintln!("{m}");
-            return ExitCode::from(3);
-        }
-    };
-    let outcomes = kiln_cli::host_test::run_all(&exe);
-    let _ = std::fs::remove_dir_all(&dir);
-    let outcomes = match outcomes {
-        Ok(o) => o,
-        Err(e) => {
-            eprintln!("{e}");
             return ExitCode::from(3);
         }
     };
