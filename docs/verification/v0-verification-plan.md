@@ -346,7 +346,7 @@ Report any case where the behaviour differs from the design text, with the progr
 | --- | --- | --- |
 | DOC-01 | Follow `README.md` from a clean checkout, typing each command | Each command works as written; nothing in the "What works" table is false; the "What does not work yet" list is true |
 | DOC-02 | `cargo test -p kiln-check --test docs` | Every error code has a page and a `.kn` test; every page has `## Example` and `## Fix`; every ADR is in the index |
-| DOC-03 | Read `docs/hardware.md` against section 8 of this plan | Report any statement that is out of date (the repository's copy predates ADR 0022 and 0026 and should be corrected after verification) |
+| DOC-03 | Read `docs/hardware.md` against section 8 of this plan | Report any statement that is out of date or that the hardware run proved wrong (the file was brought up to date with ADR 0022 and 0026 on 2026-12-15, before any hardware run) |
 
 ## 8. Hardware verification (the v0 milestone)
 
