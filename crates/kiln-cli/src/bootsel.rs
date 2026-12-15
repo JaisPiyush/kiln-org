@@ -80,7 +80,7 @@ mod tests {
         std::fs::create_dir_all(root.join("Backup")).unwrap();
         std::fs::create_dir_all(root.join("RPI-RP2")).unwrap();
         std::fs::write(root.join("RPI-RP2").join(MARKER), "UF2 Bootloader").unwrap();
-        assert_eq!(find_drive_in(&[root.clone()]), Some(root.join("RPI-RP2")));
+        assert_eq!(find_drive_in(std::slice::from_ref(&root)), Some(root.join("RPI-RP2")));
     }
 
     #[test]
