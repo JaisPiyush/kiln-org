@@ -7,21 +7,23 @@ The v0 target is the RP2040 on a Raspberry Pi Pico. The LED on the Pico is GPIO2
 ```sh
 kiln new blinky      # a folder with kiln.toml and src/main.kn
 cd blinky
-kiln run             # builds, then flashes with probe-rs if it is installed
+kiln run             # builds, then flashes the board
 ```
 
 `kiln build` alone writes `target/kiln/debug/blinky.elf` and `blinky.uf2`. It needs clang and lld and no other software. A single file builds without a project: `kiln build --target rp2040 examples/blinky.kn -o blinky`.
 
-`kiln run` flashes with `probe-rs` (see below). Without it, `kiln run` builds and tells you so; use the UF2 steps instead.
+`kiln run` flashes the board (see below).
 
 ## Flash without a probe
 
 1. Unplug the Pico. Hold the **BOOTSEL** button and plug it in. A drive called `RPI-RP2` appears.
-2. Copy `blinky.uf2` onto that drive. The Pico restarts by itself and the LED starts to blink.
+2. Run `kiln run`: it finds the drive and copies the UF2 onto it (ADR 0022). Or copy `blinky.uf2` by hand. The Pico restarts by itself and the LED starts to blink.
 
-## Flash with a debug probe
+## Flash with a debug probe, and the log
 
-A second Pico flashed as a picoprobe, wired to the SWD pins, lets `probe-rs` flash `blinky.elf` and read logs. `kiln run` calls `probe-rs run --chip RP2040` on the ELF for you, which flashes, resets and shows the log. Install `probe-rs` first.
+If `probe-rs` is installed, `kiln run` uses it: `probe-rs run --chip RP2040` flashes, resets and shows the log. Without it, `kiln run` copies to the boot drive.
+
+`println` and panic messages go out of UART0 (GP0 transmit, GP1 receive) at 115200 8N1. A second Pico running the debugprobe firmware, wired to the target's UART and SWD pins, forwards that UART as a USB serial port, and after flashing `kiln run` shows it (ADR 0026). Any USB-serial adapter on GP0 works with a terminal program.
 
 ## What the image contains
 
@@ -35,4 +37,4 @@ boot2 sets up the flash for execute-in-place, points the vector table register a
 
 ## Not checked on hardware yet
 
-The build tests (`crates/kiln-cli/tests/rp2040.rs`) check the boot2 checksum, the vector table, the size budget and byte-identical output. They cannot show that an LED blinks. Until `tests/hw` exists, a run on a real board is a manual step; record the result in the pull request that changes the runtime.
+The build tests (`crates/kiln-cli/tests/rp2040.rs`) check the boot2 checksum, the vector table, the size budget and byte-identical output. They cannot show that an LED blinks. Until `tests/hw` exists, a run on a real board is a manual step: follow `docs/verification/v0-verification-plan.md`, section 8.
