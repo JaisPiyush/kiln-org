@@ -52,6 +52,49 @@ pub struct CConfig {
     pub defines: BTreeMap<String, toml::Value>,
 }
 
+/// The `[budget]` section: the most flash and RAM the program may use, in bytes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Budget {
+    #[serde(default, deserialize_with = "size")]
+    pub flash: Option<u64>,
+    #[serde(default, deserialize_with = "size")]
+    pub ram: Option<u64>,
+}
+
+fn size<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<u64>, D::Error> {
+    use serde::de::Error;
+    let text = String::deserialize(d)?;
+    parse_size(&text).map(Some).map_err(D::Error::custom)
+}
+
+/// `"128 KB"`, `"1.5 KB"`, `"2 MB"` or `"900 B"`: a number and a unit (`KB` is 1024 bytes).
+pub fn parse_size(text: &str) -> Result<u64, String> {
+    let t = text.trim();
+    let split = t
+        .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .unwrap_or(t.len());
+    let (num, unit) = t.split_at(split);
+    let n: f64 = num
+        .parse()
+        .map_err(|_| format!("`{text}` is not a size: write a number and a unit, like \"128 KB\""))?;
+    let mult = match unit.trim() {
+        "B" => 1.0,
+        "KB" | "KiB" => 1024.0,
+        "MB" | "MiB" => 1024.0 * 1024.0,
+        other => {
+            return Err(format!(
+                "`{text}` has unit `{other}`: use B, KB or MB"
+            ));
+        }
+    };
+    let bytes = (n * mult).round();
+    if !(0.0..=4_294_967_296.0).contains(&bytes) {
+        return Err(format!("`{text}` is out of range"));
+    }
+    Ok(bytes as u64)
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Manifest {
@@ -59,9 +102,9 @@ pub struct Manifest {
     pub target: Target,
     #[serde(default)]
     pub c: CConfig,
-    /// Accepted so a project written for a later version still loads; v0 does not act on them.
     #[serde(default)]
-    pub budget: Option<toml::Table>,
+    pub budget: Budget,
+    /// Accepted so a project written for a later version still loads; v0 does not act on them.
     #[serde(default)]
     pub build: Option<toml::Table>,
     #[serde(default)]
@@ -220,5 +263,18 @@ chip = "rp2040"
         assert_eq!(match_sources("a.c", &files), ["a.c"]);
         assert_eq!(match_sources("v/y.*", &files), ["v/y.c", "v/y.h"]);
         assert!(match_sources("nothing/*.c", &files).is_empty());
+    }
+
+    #[test]
+    fn sizes_have_units() {
+        assert_eq!(parse_size("128 KB"), Ok(131_072));
+        assert_eq!(parse_size("1.5 KB"), Ok(1536));
+        assert_eq!(parse_size("2MB"), Ok(2_097_152));
+        assert_eq!(parse_size("900 B"), Ok(900));
+        assert!(parse_size("12").is_err());
+        assert!(parse_size("KB").is_err());
+        let m = parse(&format!("{GOOD}\n[budget]\nflash = \"128 KB\"\n")).unwrap();
+        assert_eq!(m.budget.flash, Some(131_072));
+        assert_eq!(m.budget.ram, None);
     }
 }

@@ -27,3 +27,7 @@ The Dec 28–30 milestone is "a fresh project flashes in one command". That need
 - The guide's "Project file" and "Commands" sections gain the v0 subset once this is accepted.
 - No new error codes: project mistakes are usage errors (exit 2), reported by file and key rather than by code.
 - Tests: `kiln-manifest` unit tests, and `crates/kiln-cli/tests/project.rs` (new project builds for the Pico, runs under QEMU, builds and links a project's C file, reports mistakes, and keeps the template equal to the example).
+
+## Addendum: `[budget]` (ADR 0024)
+
+`budget` is no longer ignored: see ADR 0024.

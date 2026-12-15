@@ -118,7 +118,7 @@ fn project_c_sources_are_built_and_linked() {
     let built = match project::build(&p, &tools) {
         Ok(b) => b,
         Err(Failure::Program(d, f)) => panic!("{}", kiln_cli::render_all(&d, &f)),
-        Err(Failure::Usage(m) | Failure::Env(m)) => panic!("{m}"),
+        Err(Failure::Usage(m) | Failure::Env(m) | Failure::Budget(m)) => panic!("{m}"),
     };
     let r = toolchain::run_qemu(&tools, &built.elf, Duration::from_secs(30)).unwrap();
     // 7*7+3, 10*10+3, two calls so far.
@@ -156,11 +156,15 @@ fn exported_functions_are_callable_from_c() {
     let built = match project::build(&p, &tools) {
         Ok(b) => b,
         Err(Failure::Program(d, f)) => panic!("{}", kiln_cli::render_all(&d, &f)),
-        Err(Failure::Usage(m) | Failure::Env(m)) => panic!("{m}"),
+        Err(Failure::Usage(m) | Failure::Env(m) | Failure::Budget(m)) => panic!("{m}"),
     };
     let r = toolchain::run_qemu(&tools, &built.elf, Duration::from_secs(30)).unwrap();
     // 42 + 10 + 1000
     assert_eq!(r.stdout, "1052\n");
+    // The build also writes the header that declares the exports.
+    let header = std::fs::read_to_string(root.join("target/kiln/debug/exp.h")).unwrap();
+    assert!(header.contains("uint32_t double_it(uint32_t x);"), "{header}");
+    assert!(header.contains("bool is_big(uint32_t x);"), "{header}");
 }
 
 #[test]
@@ -230,4 +234,58 @@ fn the_header_lists_the_exported_functions() {
     assert!(h.contains("#ifndef KILN_CRC_16_H"));
     assert!(h.contains("uint16_t crc16(const uint8_t *data, uint32_t data_len, uint16_t seed);"));
     assert!(h.contains("#include <stdint.h>"));
+}
+
+#[test]
+fn a_program_inside_its_budget_builds() {
+    let Some(tools) = tools_or_skip() else { return };
+    let dir = temp("budget-ok");
+    let root = project::create(&dir, "fits", "rp2040").unwrap();
+    let toml = std::fs::read_to_string(root.join("kiln.toml")).unwrap();
+    write(
+        &root,
+        "kiln.toml",
+        &format!("{toml}\n[budget]\nflash = \"2 KB\"\nram = \"1 KB\"\n"),
+    );
+    let p = project::find(&root).ok().unwrap();
+    assert!(project::build(&p, &tools).is_ok());
+}
+
+#[test]
+fn a_program_over_its_budget_fails_and_says_by_how_much() {
+    let Some(tools) = tools_or_skip() else { return };
+    let dir = temp("budget-over");
+    let root = project::create(&dir, "toobig", "rp2040").unwrap();
+    let toml = std::fs::read_to_string(root.join("kiln.toml")).unwrap();
+    write(
+        &root,
+        "kiln.toml",
+        &format!("{toml}\n[budget]\nflash = \"512 B\"\n"),
+    );
+    let p = project::find(&root).ok().unwrap();
+    match project::build(&p, &tools) {
+        Err(Failure::Budget(m)) => {
+            assert!(m.contains("of flash, over the budget of 512 bytes"), "{m}");
+        }
+        _ => panic!("expected a budget failure"),
+    }
+}
+
+#[test]
+fn a_bad_budget_is_a_usage_error() {
+    let dir = temp("budget-bad");
+    write(
+        &dir,
+        "kiln.toml",
+        "[package]\nname = \"x\"\n[target]\nchip = \"rp2040\"\n[budget]\nflash = \"lots\"\n",
+    );
+    let m = usage(project::find(&dir));
+    assert!(m.contains("is not a size"), "{m}");
+    write(
+        &dir,
+        "kiln.toml",
+        "[package]\nname = \"x\"\n[target]\nchip = \"rp2040\"\n[budget]\nflash = \"3 parsecs\"\n",
+    );
+    let m = usage(project::find(&dir));
+    assert!(m.contains("use B, KB or MB"), "{m}");
 }

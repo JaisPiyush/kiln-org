@@ -85,6 +85,47 @@ pub fn elf_segments(elf: &[u8]) -> Result<Vec<Segment>, String> {
     Ok(out)
 }
 
+/// How much of the chip a program uses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Footprint {
+    /// Bytes stored in flash: the code, constants and the load image of initialised data.
+    pub flash: u64,
+    /// Bytes of RAM at start-up: initialised data and zeroed data. The stack is not counted.
+    pub ram: u64,
+}
+
+/// Where RAM starts on the Cortex-M parts Kiln builds for; flash lies below it.
+const RAM_BASE: u32 = 0x2000_0000;
+
+/// The flash and RAM an ELF32 little-endian file uses, from its loadable segments.
+pub fn footprint(elf: &[u8]) -> Result<Footprint, String> {
+    let bad = || "not a valid 32-bit little-endian ELF file".to_string();
+    if elf.get(..4) != Some(b"\x7fELF") || elf.get(4) != Some(&1) || elf.get(5) != Some(&1) {
+        return Err(bad());
+    }
+    let phoff = u32_at(elf, 28).ok_or_else(bad)? as usize;
+    let phentsize = u16_at(elf, 42).ok_or_else(bad)? as usize;
+    let phnum = u16_at(elf, 44).ok_or_else(bad)? as usize;
+    let mut out = Footprint { flash: 0, ram: 0 };
+    for i in 0..phnum {
+        let at = phoff + i * phentsize;
+        if u32_at(elf, at).ok_or_else(bad)? != 1 {
+            continue;
+        }
+        let vaddr = u32_at(elf, at + 8).ok_or_else(bad)?;
+        let paddr = u32_at(elf, at + 12).ok_or_else(bad)?;
+        let filesz = u64::from(u32_at(elf, at + 16).ok_or_else(bad)?);
+        let memsz = u64::from(u32_at(elf, at + 20).ok_or_else(bad)?);
+        if paddr < RAM_BASE {
+            out.flash += filesz;
+        }
+        if vaddr >= RAM_BASE {
+            out.ram += memsz;
+        }
+    }
+    Ok(out)
+}
+
 /// Joins segments into one image starting at `base`, filling gaps with zeros. Errors if a segment
 /// lies below `base`.
 pub fn flat_image(segments: &[Segment], base: u32) -> Result<Vec<u8>, String> {

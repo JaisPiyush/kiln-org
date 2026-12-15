@@ -363,6 +363,10 @@ fn project_command(start: &Path, action: Action) -> ExitCode {
                 eprint!("{}", render_all(&diags, &file));
                 ExitCode::from(1)
             }
+            Failure::Budget(m) => {
+                eprintln!("error: {m}");
+                ExitCode::from(1)
+            }
             Failure::Env(m) => {
                 eprintln!("{m}");
                 ExitCode::from(3)
@@ -541,7 +545,7 @@ fn test_command(args: &[String]) -> ExitCode {
                     eprintln!("{m}");
                     return ExitCode::from(2);
                 }
-                Err(Failure::Program(..)) => return ExitCode::from(1),
+                Err(Failure::Program(..) | Failure::Budget(_)) => return ExitCode::from(1),
             };
             let main = proj.root.join("src").join("main.kn");
             let file = match read_source(&main.to_string_lossy()) {
@@ -557,7 +561,7 @@ fn test_command(args: &[String]) -> ExitCode {
                     eprintln!("{m}");
                     return ExitCode::from(2);
                 }
-                Err(Failure::Program(..)) => return ExitCode::from(1),
+                Err(Failure::Program(..) | Failure::Budget(_)) => return ExitCode::from(1),
             };
             (file, proj.root.join("src"), cb)
         }

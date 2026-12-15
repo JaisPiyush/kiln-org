@@ -23,7 +23,7 @@ kiln test --sim  # the same tests in the QEMU emulator (start-up code, timing)
 kiln build       # target/kiln/debug/blinky.uf2
 ```
 
-Copy the `.uf2` file to the Pico while holding BOOTSEL, or run `kiln run` with a debug probe and `probe-rs` installed. `--board qemu` makes a project that runs in the emulator.
+Hold BOOTSEL while plugging the Pico in and run `kiln run`: the image is copied onto the board's drive (or flashed over a debug probe if `probe-rs` is installed, ADR 0022). `--board qemu` makes a project that runs in the emulator.
 
 `src/main.kn` is the whole program:
 
@@ -49,6 +49,7 @@ The template has two `@test` functions below it that check the pin set-up on you
 | `comptime` | tables built while compiling (a CRC table is a `static const` in flash) and `embed("file")` (ADR 0016) |
 | Hardware | `import svd` gives typed registers: `read()`, `write`, `modify`, `clear`, one volatile access each (ADR 0011) |
 | C | `import c "header.h" as lib` calls C functions and uses integer constants (ADR 0012) |
+| Budgets | `[budget] flash = "1.5 KB"` in `kiln.toml` fails the build when the image is bigger (ADR 0024) |
 | Board | `board.rp2040.Peripherals`, pins whose type is their mode, one use per pin (ADR 0019) |
 | Events | `app`, one `main` task, `every` blocks run from a 1 ms timer with the core asleep between ticks (ADR 0017) |
 | C ABI | `@export` makes a function callable from C; `kiln build file.kn --emit-header` writes the header (ADR 0021) |

@@ -21,6 +21,8 @@ pub enum Failure {
     Usage(String),
     /// The user's program has errors: exit 1.
     Program(Vec<Diagnostic>, SourceFile),
+    /// The program builds but does not fit its `[budget]`: exit 1.
+    Budget(String),
     /// Something about the machine: a missing tool, no probe: exit 3.
     Env(String),
 }
@@ -189,7 +191,7 @@ pub fn build(p: &Project, tools: &Tools) -> Result<Built, Failure> {
     let shown = shown.to_string_lossy().into_owned();
     let file = SourceFile::new(shown.clone(), text.clone());
     let cb = c_build(p)?;
-    let c = compile_to_c_in(&file, &p.root.join("src"), &cb, true)
+    let (c, exports) = crate::compile_exports(&file, &p.root.join("src"), &cb)
         .map_err(|d| Failure::Program(d, SourceFile::new(shown, text)))?;
 
     let out = out_dir(p);
@@ -212,12 +214,54 @@ pub fn build(p: &Project, tools: &Tools) -> Result<Built, Failure> {
             .map_err(|e| Failure::Env(format!("cannot write {}: {e}", to.display())))?;
         Ok(to)
     };
+    check_budget(&p.manifest.budget, &elf)?;
+    // A project with `@export` functions also gets the C header that declares them.
+    if !exports.is_empty() {
+        let header = out.join(format!("{name}.h"));
+        std::fs::write(&header, crate::export_header(name, &exports))
+            .map_err(|e| Failure::Env(format!("cannot write {}: {e}", header.display())))?;
+    }
     let elf = publish(&elf, "elf")?;
     let uf2 = match uf2 {
         Some(u) => Some(publish(&u, "uf2")?),
         None => None,
     };
     Ok(Built { elf, uf2 })
+}
+
+fn kb(n: u64) -> String {
+    if n >= 1024 {
+        format!("{n} bytes ({:.1} KB)", n as f64 / 1024.0)
+    } else {
+        format!("{n} bytes")
+    }
+}
+
+/// Fails the build if the program uses more flash or RAM than `[budget]` allows.
+pub fn check_budget(b: &kiln_manifest::Budget, elf: &Path) -> Result<(), Failure> {
+    if b.flash.is_none() && b.ram.is_none() {
+        return Ok(());
+    }
+    let bytes = std::fs::read(elf)
+        .map_err(|e| Failure::Env(format!("cannot read {}: {e}", elf.display())))?;
+    let used = kiln_link::footprint(&bytes).map_err(Failure::Env)?;
+    let mut over = Vec::new();
+    for (what, used, limit) in [("flash", used.flash, b.flash), ("RAM", used.ram, b.ram)] {
+        if let Some(limit) = limit
+            && used > limit
+        {
+            over.push(format!(
+                "the program uses {} of {what}, over the budget of {}",
+                kb(used),
+                kb(limit)
+            ));
+        }
+    }
+    if over.is_empty() {
+        Ok(())
+    } else {
+        Err(Failure::Budget(over.join("\n")))
+    }
 }
 
 /// Type checks the project's program without building it.

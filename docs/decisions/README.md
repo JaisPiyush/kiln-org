@@ -29,3 +29,4 @@ One file per decision, numbered. The language spec is the source of truth and co
 | [0021](0021-export-to-c.md) | `@export`: a wrapper with the C ABI, slices as pointer and length, `--emit-header` | Proposed |
 | [0022](0022-flashing-without-embedding-probe-rs.md) | Flashing a Pico: boot drive copy, `probe-rs` stays optional (MPL-2.0 blocks embedding) | Proposed |
 | [0023](0023-kiln-test-sim.md) | `kiln test --sim`: the tests in one QEMU image, real registers | Proposed |
+| [0024](0024-budget.md) | `[budget]`: flash and RAM limits checked after linking | Proposed |
