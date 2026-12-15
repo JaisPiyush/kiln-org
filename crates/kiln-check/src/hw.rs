@@ -24,6 +24,8 @@ pub struct Hardware {
     /// The files `embed("…")` names, by the path as written, and why any could not be read.
     pub embeds: BTreeMap<String, Vec<u8>>,
     pub embed_errors: BTreeMap<String, String>,
+    /// The selected board's names for chip pins, by name; `None` when no board is selected.
+    pub board: Option<BTreeMap<String, u8>>,
 }
 
 /// The four things a register can do.

@@ -74,6 +74,7 @@ pub fn check_with(parsed: &Parsed, hw: &Hardware) -> Checked {
     let mut c = Checker::new(parsed, module);
     c.embeds = hw.embeds.clone();
     c.embed_errors = hw.embed_errors.clone();
+    c.board_pins = hw.board.clone();
     c.collect_board();
     c.collect_chips(hw);
     c.collect_cmods(hw);
@@ -183,6 +184,8 @@ pub(crate) struct Checker<'a> {
     pub pin_ops: BTreeMap<u32, (u8, PinMethod)>,
     /// Names that mean `board.rp2040.Peripherals` in this file.
     pub board_names: BTreeSet<String>,
+    /// The selected board's own names for pins (ADR 0025); `None` without a board.
+    pub board_pins: Option<BTreeMap<String, u8>>,
     /// Pins already taken in the function being checked, and where.
     pub pin_uses: BTreeMap<u8, Span>,
     /// True while checking a `@test` function.
@@ -223,6 +226,7 @@ impl<'a> Checker<'a> {
             embed_errors: BTreeMap::new(),
             pin_ops: BTreeMap::new(),
             board_names: BTreeSet::new(),
+            board_pins: None,
             pin_uses: BTreeMap::new(),
             in_test: false,
             reg_ops: BTreeMap::new(),

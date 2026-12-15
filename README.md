@@ -50,14 +50,15 @@ The template has two `@test` functions below it that check the pin set-up on you
 | Hardware | `import svd` gives typed registers: `read()`, `write`, `modify`, `clear`, one volatile access each (ADR 0011) |
 | C | `import c "header.h" as lib` calls C functions and uses integer constants (ADR 0012) |
 | Budgets | `[budget] flash = "1.5 KB"` in `kiln.toml` fails the build when the image is bigger (ADR 0024) |
-| Board | `board.rp2040.Peripherals`, pins whose type is their mode, one use per pin (ADR 0019) |
+| Boards | `[target] board = "rp2040-pico"` loads `board.kn`: `import board.{Peripherals, LED}` and `p.LED` is `p.GP25` (ADR 0025) |
+| Pins | `board.rp2040.Peripherals`, pins whose type is their mode, one use per pin (ADR 0019) |
 | Events | `app`, one `main` task, `every` blocks run from a 1 ms timer with the core asleep between ticks (ADR 0017) |
 | C ABI | `@export` makes a function callable from C; `kiln build file.kn --emit-header` writes the header (ADR 0021) |
 | Tools | `kiln new`, `build`, `run`, `check`, `fmt`, `test`, `explain E0xxx` (ADR 0013, 0014, 0018) |
 
 ## What does not work yet
 
-`board.kn` files, peripheral drivers that take pins, boards other than the Pico, `on` and `after` blocks, several tasks and priorities, generics, interfaces, floats in generated code, `kiln test --board`, release builds, a PLL (the RP2040 runs at 12 MHz from its crystal). Nothing has run on a real Pico yet, including the UART output. Every error has a page: `kiln explain E0302`.
+peripheral drivers that take pins, the `Peripherals` fields for peripheral instances, boards other than the Pico, `on` and `after` blocks, several tasks and priorities, generics, interfaces, floats in generated code, `kiln test --board`, release builds, a PLL (the RP2040 runs at 12 MHz from its crystal). Nothing has run on a real Pico yet, including the UART output. Every error has a page: `kiln explain E0302`.
 
 ## Developing
 

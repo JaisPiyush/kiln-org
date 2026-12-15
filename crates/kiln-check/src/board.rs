@@ -17,13 +17,16 @@ impl Checker<'_> {
             if path.first().is_none_or(|p| p.name != "board") {
                 continue;
             }
-            // Only `board.rp2040` is built in. Other boards stay unchecked until they exist.
-            let chip = path.get(1);
-            if chip.is_none_or(|c| c.name != "rp2040") {
+            // `import board.rp2040.Peripherals` names the chip; `import board.{Peripherals, LED}`
+            // means whichever board `kiln.toml` selects. Other chips stay unchecked.
+            let chip_form = path.get(1).is_some_and(|c| c.name == "rp2040");
+            let board_form = !chip_form && self.board_pins.is_some();
+            if !chip_form && !board_form {
                 continue;
             }
+            let rest = if chip_form { 2 } else { 1 };
             let mut names: Vec<(&Ident, Option<&Ident>)> = Vec::new();
-            match (path.get(2), set) {
+            match (path.get(rest), set) {
                 (Some(n), None) => names.push((n, alias.as_ref())),
                 (None, Some(set)) => {
                     names.extend(set.iter().map(|i| (&i.name, i.alias.as_ref())));
@@ -32,8 +35,8 @@ impl Checker<'_> {
                     self.err_help(
                         "E0394",
                         path[0].span,
-                        "name what to import from `board.rp2040`",
-                        "write `import board.rp2040.Peripherals`",
+                        "name what to import from the board",
+                        "write `import board.Peripherals` or `import board.{Peripherals, LED}`",
                     );
                     continue;
                 }
@@ -42,9 +45,18 @@ impl Checker<'_> {
                 if n.name == "Peripherals" {
                     self.board_names
                         .insert(a.map_or_else(|| n.name.clone(), |a| a.name.clone()));
+                } else if board_form && self.board_pins.as_ref().is_some_and(|p| p.contains_key(&n.name)) {
+                    // A board's own name for a pin: `p.LED` is `p.GP25`.
                 } else {
-                    let msg = format!("`board.rp2040` has no `{}`", n.name);
-                    self.err_help("E0394", n.span, msg, "v0 has `Peripherals`");
+                    let msg = format!("the board has no `{}`", n.name);
+                    let help = match &self.board_pins {
+                        Some(p) if board_form => {
+                            let names: Vec<&str> = p.keys().map(String::as_str).collect();
+                            format!("this board has Peripherals and {}", names.join(", "))
+                        }
+                        _ => "v0 has `Peripherals`".to_string(),
+                    };
+                    self.err_help("E0394", n.span, msg, help);
                 }
             }
         }
@@ -53,14 +65,21 @@ impl Checker<'_> {
 
     /// `p.GP25`: the pin, taken from the peripherals. Each pin can be taken once per function.
     pub(crate) fn board_field(&mut self, name: &str, span: Span) -> Ty {
-        let n = name
-            .strip_prefix("GP")
-            .filter(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit()))
-            .and_then(|d| d.parse::<u8>().ok())
-            .filter(|n| *n < PINS);
+        // A board's name for a pin is a second name for the same field, so taking either
+        // takes both: both end up as the same pin number.
+        let n = self
+            .board_pins
+            .as_ref()
+            .and_then(|b| b.get(name).copied())
+            .or_else(|| {
+                name.strip_prefix("GP")
+                    .filter(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit()))
+                    .and_then(|d| d.parse::<u8>().ok())
+                    .filter(|n| *n < PINS)
+            });
         let Some(n) = n else {
             let msg = format!("the board has no pin `{name}`");
-            self.err_help("E0394", span, msg, "the pins are GP0 to GP29");
+            self.err_help("E0394", span, msg, "the pins are GP0 to GP29, and the board's own names for them");
             return Ty::Err;
         };
         if self.pin_uses.contains_key(&n) {

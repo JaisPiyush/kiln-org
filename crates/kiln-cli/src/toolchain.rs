@@ -34,6 +34,8 @@ pub struct CBuild {
     /// C files compiled and linked with the program.
     pub sources: Vec<PathBuf>,
     pub defines: Vec<(String, Option<String>)>,
+    /// The selected board's names for pins (`LED` is 25); `None` if the project has no board.
+    pub board: Option<std::collections::BTreeMap<String, u8>>,
 }
 
 pub struct Tools {

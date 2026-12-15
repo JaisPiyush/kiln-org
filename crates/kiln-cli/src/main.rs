@@ -408,7 +408,7 @@ fn project_command(start: &Path, action: Action) -> ExitCode {
     if action == Action::Build {
         return ExitCode::SUCCESS;
     }
-    match proj.manifest.target.chip.as_str() {
+    match proj.chip.as_str() {
         "rp2040" => flash_rp2040(&built),
         _ => match toolchain::run_qemu(&tools, &built.elf, Duration::from_secs(30)) {
             Ok(r) => {

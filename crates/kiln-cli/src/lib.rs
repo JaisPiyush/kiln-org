@@ -1,6 +1,7 @@
 //! The pieces of the `kiln` command that tests also use: running the compiler on a file, and
 //! building and running the C it produces.
 
+pub mod boards;
 pub mod bootsel;
 pub mod host_test;
 pub mod project;
@@ -38,7 +39,10 @@ pub fn load_hardware(
 ) -> kiln_check::Hardware {
     use kiln_syntax::ast::{ExprKind, ForeignDirective, ForeignLang, ImportKind};
     let dir = dir.to_path_buf();
-    let mut hw = kiln_check::Hardware::default();
+    let mut hw = kiln_check::Hardware {
+        board: cb.board.clone(),
+        ..kiln_check::Hardware::default()
+    };
     load_embeds(parsed, &dir, &mut hw);
     for imp in &parsed.file.imports {
         let ImportKind::Foreign {

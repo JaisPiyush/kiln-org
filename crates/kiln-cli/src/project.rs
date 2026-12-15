@@ -13,6 +13,10 @@ use std::path::{Path, PathBuf};
 pub struct Project {
     pub root: PathBuf,
     pub manifest: Manifest,
+    /// The chip to build for: the manifest's own, or the selected board's.
+    pub chip: String,
+    /// The selected board, if the manifest names one.
+    pub board: Option<crate::boards::Board>,
 }
 
 /// Why a command stopped; each maps to an exit code (developer guide, "Exit codes").
@@ -37,9 +41,23 @@ pub fn find(start: &Path) -> Result<Project, Failure> {
                 .map_err(|e| Failure::Env(format!("cannot read {}: {e}", file.display())))?;
             let manifest = kiln_manifest::parse(&text)
                 .map_err(|e| Failure::Usage(format!("{}: {e}", file.display())))?;
+            let board = match &manifest.target.board {
+                Some(name) => Some(
+                    crate::boards::load(name, Some(d))
+                        .map_err(|e| Failure::Usage(format!("{}: {e}", file.display())))?,
+                ),
+                None => None,
+            };
+            let chip = match (&board, &manifest.target.chip) {
+                (Some(b), _) => b.chip.clone(),
+                (None, Some(c)) => c.clone(),
+                (None, None) => String::new(),
+            };
             return Ok(Project {
                 root: d.to_path_buf(),
                 manifest,
+                chip,
+                board,
             });
         }
         dir = d.parent();
@@ -60,12 +78,12 @@ const HELLO: &str = "fun main() {\n    println(\"hello from kiln\")\n}\n";
 
 /// The files of a new project: `(path, text)`.
 pub fn scaffold(name: &str, board: &str) -> Result<Vec<(&'static str, String)>, String> {
-    let (chip, main) = match board {
+    let (target, main) = match board {
         "rp2040" => (
-            "rp2040",
+            "board = \"rp2040-pico\"",
             BLINKY_EXAMPLE.replace("../chips/rp2040/RP2040.svd", "RP2040.svd"),
         ),
-        "qemu" => ("qemu-m0", HELLO.to_string()),
+        "qemu" => ("chip = \"qemu-m0\"", HELLO.to_string()),
         other => {
             return Err(format!(
                 "unknown board `{other}`; the boards are `rp2040` and `qemu`"
@@ -73,7 +91,7 @@ pub fn scaffold(name: &str, board: &str) -> Result<Vec<(&'static str, String)>, 
         }
     };
     let toml = format!(
-        "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\n\n[target]\nchip = \"{chip}\"\n"
+        "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\n\n[target]\n{target}\n"
     );
     // The same check `kiln build` applies, so a new project always loads.
     kiln_manifest::parse(&toml)?;
@@ -158,6 +176,7 @@ pub fn c_build(p: &Project) -> Result<CBuild, Failure> {
         includes,
         sources,
         defines: p.manifest.c.define_list(),
+        board: p.board.as_ref().map(|b| b.pins.clone()),
     })
 }
 
@@ -198,7 +217,7 @@ pub fn build(p: &Project, tools: &Tools) -> Result<Built, Failure> {
     let work = out.join("build");
     let name = &p.manifest.package.name;
     let env = |e: String| Failure::Env(e);
-    let (elf, uf2) = match p.manifest.target.chip.as_str() {
+    let (elf, uf2) = match p.chip.as_str() {
         "rp2040" => {
             let b = rp2040::build(tools, &c, &work, name, &cb).map_err(env)?;
             (b.elf, Some(b.uf2))

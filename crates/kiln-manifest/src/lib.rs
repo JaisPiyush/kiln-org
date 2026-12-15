@@ -29,7 +29,12 @@ fn default_version() -> String {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Target {
-    pub chip: String,
+    /// A bare chip: a generic board with no named pins. Set this or `board`, not both.
+    #[serde(default)]
+    pub chip: Option<String>,
+    /// A board from `boards/<name>/board.kn`, which names its chip and pins.
+    #[serde(default)]
+    pub board: Option<String>,
     #[serde(default = "auto")]
     pub probe: String,
 }
@@ -125,12 +130,20 @@ pub fn parse(text: &str) -> Result<Manifest, String> {
             "package.name `{name}` must start with a letter or `_` and use only letters, digits, `-` and `_`"
         ));
     }
-    if !CHIPS.contains(&m.target.chip.as_str()) {
-        return Err(format!(
-            "target.chip `{}` is not supported; the chips are {}",
-            m.target.chip,
-            CHIPS.join(", ")
-        ));
+    match (&m.target.chip, &m.target.board) {
+        (Some(_), Some(_)) => {
+            return Err("set target.board or target.chip, not both".into());
+        }
+        (None, None) => {
+            return Err("[target] needs `board = \"rp2040-pico\"` or `chip = \"rp2040\"`".into());
+        }
+        (Some(chip), None) if !CHIPS.contains(&chip.as_str()) => {
+            return Err(format!(
+                "target.chip `{chip}` is not supported; the chips are {}",
+                CHIPS.join(", ")
+            ));
+        }
+        _ => {}
     }
     for (k, v) in &m.c.defines {
         if !matches!(v, toml::Value::Integer(_) | toml::Value::String(_)) {

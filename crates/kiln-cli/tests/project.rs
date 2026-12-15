@@ -289,3 +289,86 @@ fn a_bad_budget_is_a_usage_error() {
     let m = usage(project::find(&dir));
     assert!(m.contains("use B, KB or MB"), "{m}");
 }
+
+fn board_project(tag: &str, main: &str) -> PathBuf {
+    let root = temp(tag);
+    write(
+        &root,
+        "kiln.toml",
+        "[package]\nname = \"bp\"\n\n[target]\nboard = \"rp2040-pico\"\n",
+    );
+    write(&root, "src/main.kn", main);
+    root
+}
+
+fn errors_of(root: &Path) -> String {
+    let p = project::find(root).ok().unwrap();
+    match project::check(&p) {
+        Err(Failure::Program(d, f)) => kiln_cli::render_all(&d, &f),
+        Ok(()) => String::new(),
+        Err(_) => panic!("expected a program error"),
+    }
+}
+
+#[test]
+fn a_board_names_the_chip_and_its_pins() {
+    let root = board_project(
+        "board-ok",
+        "import board.{Peripherals, LED}\n\napp Demo {\n    task main(p: Peripherals) {\n        var led = p.LED.into_output()\n        every 500.ms { led.toggle() }\n    }\n}\n",
+    );
+    let p = project::find(&root).ok().unwrap();
+    assert_eq!(p.chip, "rp2040");
+    assert_eq!(errors_of(&root), "");
+}
+
+#[test]
+fn a_board_name_and_its_chip_pin_are_one_pin() {
+    let root = board_project(
+        "board-twice",
+        "import board.{Peripherals, LED}\n\napp Demo {\n    task main(p: Peripherals) {\n        val a = p.LED.into_output()\n        val b = p.GP25.into_input()\n    }\n}\n",
+    );
+    let e = errors_of(&root);
+    assert!(e.contains("E0412"), "{e}");
+}
+
+#[test]
+fn importing_a_name_the_board_lacks_is_an_error() {
+    let root = board_project(
+        "board-missing",
+        "import board.{Peripherals, SERVO}\n\napp Demo {\n    task main(p: Peripherals) {\n    }\n}\n",
+    );
+    let e = errors_of(&root);
+    assert!(e.contains("E0394") && e.contains("LED"), "{e}");
+}
+
+#[test]
+fn a_project_can_bring_its_own_board() {
+    let root = board_project(
+        "board-own",
+        "import board.{Peripherals, STATUS}\n\napp Demo {\n    task main(p: Peripherals) {\n        val s = p.STATUS.into_output()\n        s.set_high()\n    }\n}\n",
+    );
+    write(
+        &root,
+        "kiln.toml",
+        "[package]\nname = \"bp\"\n\n[target]\nboard = \"mine\"\n",
+    );
+    write(
+        &root,
+        "boards/mine/board.kn",
+        "import chips.rp2040 as chip\n\n@board\nstruct Mine {\n    val chip = chip\n    val STATUS = chip.GP7\n}\n",
+    );
+    assert_eq!(errors_of(&root), "");
+}
+
+#[test]
+fn board_and_chip_together_are_a_usage_error() {
+    let dir = temp("board-both");
+    write(
+        &dir,
+        "kiln.toml",
+        "[package]\nname = \"x\"\n[target]\nboard = \"rp2040-pico\"\nchip = \"rp2040\"\n",
+    );
+    assert!(usage(project::find(&dir)).contains("not both"));
+    write(&dir, "kiln.toml", "[package]\nname = \"x\"\n[target]\nboard = \"nope\"\n");
+    assert!(usage(project::find(&dir)).contains("is not a board"));
+}

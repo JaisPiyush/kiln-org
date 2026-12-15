@@ -1,0 +1,14 @@
+// The Raspberry Pi Pico: a 12 MHz crystal, a W25Q080 flash chip and the LED on GP25.
+import chips.rp2040 as chip
+
+@board
+struct Pico {
+    val chip    = chip
+    val clocks  = comptime chip.clocks.solve(.{ xosc: 12.MHz, sys: 12.MHz })
+    val boot2   = chip.boot2.W25Q080
+
+    val LED     = chip.GP25
+    val BUTTON  = chip.GP15
+    val UART_TX = chip.GP0
+    val UART_RX = chip.GP1
+}

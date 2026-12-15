@@ -30,3 +30,4 @@ One file per decision, numbered. The language spec is the source of truth and co
 | [0022](0022-flashing-without-embedding-probe-rs.md) | Flashing a Pico: boot drive copy, `probe-rs` stays optional (MPL-2.0 blocks embedding) | Proposed |
 | [0023](0023-kiln-test-sim.md) | `kiln test --sim`: the tests in one QEMU image, real registers | Proposed |
 | [0024](0024-budget.md) | `[budget]`: flash and RAM limits checked after linking | Proposed |
+| [0025](0025-boards-as-code.md) | Boards as code: `board.kn`, `[target] board`, `import board.{…}`, one clock setting | Proposed |
