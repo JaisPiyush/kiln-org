@@ -128,7 +128,7 @@ mod tests {
         let mut name = [0 as libc::c_char; 128];
         // SAFETY: the out-pointers are valid, `name` is long enough for a device path, and the
         // slave descriptor is closed (the test opens the path itself).
-        let master = unsafe {
+        unsafe {
             assert_eq!(
                 libc::openpty(
                     &mut m,
@@ -145,8 +145,7 @@ mod tests {
             // Keep the slave open so the master's writes are buffered, not lost.
             std::mem::forget(std::fs::File::from_raw_fd(s));
             (std::fs::File::from_raw_fd(m), PathBuf::from(path))
-        };
-        master
+        }
     }
 
     #[test]
