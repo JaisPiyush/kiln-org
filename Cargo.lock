@@ -94,6 +94,7 @@ dependencies = [
  "kiln-manifest",
  "kiln-svd",
  "kiln-syntax",
+ "libc",
 ]
 
 [[package]]

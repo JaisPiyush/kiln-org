@@ -458,7 +458,15 @@ fn flash_rp2040(built: &project::Built) -> ExitCode {
         Some(drive) => match kiln_cli::bootsel::flash(uf2, &drive) {
             Ok(dest) => {
                 eprintln!("flashed {}; the board restarts by itself", dest.display());
-                ExitCode::SUCCESS
+                // The board's `println` goes out of UART0; a debugprobe wired to it shows up as
+                // a serial port, and its text is the program's log.
+                match kiln_cli::serial::monitor(Duration::from_secs(3)) {
+                    Ok(()) => ExitCode::SUCCESS,
+                    Err(m) => {
+                        eprintln!("{m}");
+                        ExitCode::SUCCESS
+                    }
+                }
             }
             Err(e) => {
                 eprintln!("{e}");

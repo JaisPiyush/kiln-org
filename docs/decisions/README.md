@@ -31,3 +31,4 @@ One file per decision, numbered. The language spec is the source of truth and co
 | [0023](0023-kiln-test-sim.md) | `kiln test --sim`: the tests in one QEMU image, real registers | Proposed |
 | [0024](0024-budget.md) | `[budget]`: flash and RAM limits checked after linking | Proposed |
 | [0025](0025-boards-as-code.md) | Boards as code: `board.kn`, `[target] board`, `import board.{…}`, one clock setting | Proposed |
+| [0026](0026-log-over-the-probe-serial-port.md) | `kiln run` reads the board log from the probe serial port with termios; the `probe-rs` licence check result | Proposed |

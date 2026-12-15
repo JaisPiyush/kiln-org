@@ -17,11 +17,11 @@ Embedding the crate was tried (`probe-rs` 0.32 builds). Its dependency tree incl
    1. `probe-rs`, if the user has installed it. It gives flashing, reset and the board log. This is an optional convenience, not a build requirement.
    2. The boot drive, with no extra tool: a Pico held in BOOTSEL mounts as a drive that holds `INFO_UF2.TXT`, and the UF2 is copied onto it. The board then restarts into the program. The drive is found under `/Volumes`, `/media/$USER`, `/run/media/$USER`, `/media`, `/mnt` and the Windows drive letters; `KILN_BOOTSEL_DIR` names one directly.
 3. **With neither**, `kiln run` prints the three ways forward and exits 3 (environment problem).
-4. **Logs without a probe:** `println` goes out of UART0 (ADR 0020), so any serial terminal on GP0 shows it.
+4. **Logs:** `println` goes out of UART0 (ADR 0020); `kiln run` shows it from a debugprobe's serial port (ADR 0026), and any serial terminal on GP0 works.
 
 ## Not done
 
-Streaming RTT (`log.info`) needs a probe library; it waits on either an MPL-compatible licence rule or a permissively licensed SWD implementation.
+Streaming RTT (`log.info`) and flashing over SWD need a probe client. The spec's route is a small CMSIS-DAP v2 client on `nusb` (`kiln-probe`); see ADR 0026.
 
 ## Consequences
 

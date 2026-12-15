@@ -23,7 +23,7 @@ kiln test --sim  # the same tests in the QEMU emulator (start-up code, timing)
 kiln build       # target/kiln/debug/blinky.uf2
 ```
 
-Hold BOOTSEL while plugging the Pico in and run `kiln run`: the image is copied onto the board's drive (or flashed over a debug probe if `probe-rs` is installed, ADR 0022). `--board qemu` makes a project that runs in the emulator.
+Hold BOOTSEL while plugging the Pico in and run `kiln run`: the image is copied onto the board's drive (or flashed over a debug probe if `probe-rs` is installed, ADR 0022). With a debugprobe wired to GP0/GP1, `kiln run` then shows the program's `println` output (ADR 0026). `--board qemu` makes a project that runs in the emulator.
 
 `src/main.kn` is the whole program:
 

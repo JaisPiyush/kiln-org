@@ -26,3 +26,6 @@ kiln-fmt = { path = "../kiln-fmt" }
 
 [lints]
 workspace = true
+
+[target."cfg(unix)".dependencies]
+libc = "0.2.191"

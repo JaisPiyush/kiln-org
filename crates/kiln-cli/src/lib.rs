@@ -6,6 +6,7 @@ pub mod bootsel;
 pub mod host_test;
 pub mod project;
 pub mod rp2040;
+pub mod serial;
 pub mod toolchain;
 
 mod pages {
