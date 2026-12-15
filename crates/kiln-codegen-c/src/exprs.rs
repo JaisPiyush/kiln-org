@@ -331,7 +331,10 @@ impl Gen<'_> {
                 self.do_continue();
                 String::new()
             }
-            ExprKind::Comptime(x) => self.rv(*x),
+            ExprKind::Comptime(x) => match self.ct_value(e) {
+                Some(v) => v,
+                None => self.rv(*x),
+            },
             ExprKind::Block(_)
             | ExprKind::Unsafe(_)
             | ExprKind::If { .. }
@@ -351,7 +354,10 @@ impl Gen<'_> {
             ExprKind::Unary { op, expr } => self.unary(*op, *expr, &ty, node.span),
             ExprKind::Binary { op, lhs, rhs } => self.binary(*op, *lhs, *rhs),
             ExprKind::Cast { expr, .. } => {
-                let from = self.ty_of(*expr);
+                let from = match self.ty_of(*expr) {
+                    Ty::Qty(_) => Ty::u32(),
+                    t => t,
+                };
                 let v = self.rv(*expr);
                 self.cast(v, &from, &ty)
             }
@@ -365,6 +371,13 @@ impl Gen<'_> {
                 hi,
                 inclusive,
             } => self.slice_expr(*base, *lo, *hi, *inclusive, &ty),
+            ExprKind::Field { name, .. } if self.ck.c_consts.contains_key(&name.span.start) => {
+                let v = self.ck.c_consts[&name.span.start];
+                self.int_const(&ty, i128::from(v))
+            }
+            ExprKind::Field { name, .. } if self.ck.units.contains_key(&name.span.start) => {
+                format!("{}u", self.ck.units[&name.span.start])
+            }
             ExprKind::Field { base, name, .. }
                 if matches!(self.ty_of(*base), Ty::RegVal { .. }) =>
             {
@@ -674,7 +687,11 @@ impl Gen<'_> {
             Shl | Shr => return self.shift(op, l, r),
             _ => {}
         }
-        let t = self.operand_ty(l, r);
+        // A quantity is a `u32` here; the checker has already matched the dimensions.
+        let t = match self.operand_ty(l, r) {
+            Ty::Qty(_) => Ty::u32(),
+            t => t,
+        };
         let tl = self.ty_of(l);
         let tr = self.ty_of(r);
         // `opt == null`
@@ -927,6 +944,7 @@ impl Gen<'_> {
                 self.finish_call(&format!("{name}({})", vals.join(", ")), &ret, want)
             }
             Ty::RegFn(..) => self.reg_call(e, args, want),
+            Ty::CFun(m, f) => self.c_call(e, m, f, args, want),
             Ty::Method(f) => {
                 let Some(name) = self.fun_names.get(&f).cloned() else {
                     self.unsupported("this method");
@@ -1005,7 +1023,7 @@ impl Gen<'_> {
         }
     }
 
-    fn finish_call(&mut self, text: &str, ret: &Ty, want: bool) -> String {
+    pub(crate) fn finish_call(&mut self, text: &str, ret: &Ty, want: bool) -> String {
         match ret {
             Ty::Void => {
                 self.line(&format!("{text};"));

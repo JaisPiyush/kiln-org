@@ -1,0 +1,2 @@
+val A: u8 = comptime { 200 + 100 }   //~ ERROR E0381
+fun main() {}

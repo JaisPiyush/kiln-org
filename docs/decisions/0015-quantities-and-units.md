@@ -1,0 +1,21 @@
+# ADR 0015: Quantities and units in v0
+
+Status: Proposed
+
+## Problem
+
+The spec says `delay(500)` must not compile and `delay(500.ms)` must, that `ms` and `us` mix by compile-time conversion, and that at run time units are plain integers. It describes `ms` as a comptime prelude function. v0 has no comptime evaluator for user functions yet (that comes later in this phase), and no generic dimension algebra.
+
+## Decisions
+
+1. **Six built-in dimensions**, each a type with a fixed base unit: `Duration` (microseconds), `Frequency` (hertz), `Voltage` (millivolts), `Current` (microamperes), `DataSize` (bytes), `Baud` (baud). At run time each is a `u32`.
+2. **`n.unit` on a literal is a quantity**: `ns us ms s min`, `Hz kHz MHz GHz`, `mV V`, `mA A`, `B KB MB`, `baud`. The checker computes the base-unit count while checking. It must be a whole number that fits in 32 bits (E0370): `1500.ns` is rejected, `3.3.V` is 3300. `KB` and `MB` are 1024 and 1 048 576.
+3. **Operators:** `+ - +| -|` and comparisons need the same dimension on both sides. Quantity `* /` a `u32` gives a quantity (the integer may be written on either side of `*`). Quantity `/` the same quantity gives a `u32`. Everything else is E0371. A bare number is never a quantity: `delay(500)` is an ordinary type mismatch (E0302).
+4. **`q as u32`** gives the base-unit count, for printing and for hardware that wants a raw count. There is no cast the other way in v0.
+5. **Not done:** derived units (`3.3.V / 10.kOhm` giving `mA`), units on non-literals (`n.ms` for a variable `n`), `Duration` over about 71 minutes, run-time overflow checks beyond the usual `u32` ones, and user-defined units.
+6. `bit` and `kbit` are not units in v0; they stay reserved for the integer `bit` method.
+
+## Consequences
+
+- No new run-time code: quantities use the existing `u32` helpers, so the same overflow checks apply.
+- Tests: `tests/run/units.kn` (QEMU), `tests/check/pass/units.kn`, six failing programs in `tests/check/fail/unit_*.kn`.

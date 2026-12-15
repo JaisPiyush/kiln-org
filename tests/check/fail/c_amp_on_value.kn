@@ -1,0 +1,6 @@
+import c "../../c/mock.h" as mock
+
+fun main() {
+    var n: u32 = 1
+    val x = mock.mock_add(&n, 2)  //~ ERROR E0331
+}

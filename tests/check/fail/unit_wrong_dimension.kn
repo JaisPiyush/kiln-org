@@ -1,0 +1,4 @@
+fun delay(d: Duration) {}
+fun g() {
+    delay(48.MHz)   //~ ERROR E0302
+}

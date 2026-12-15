@@ -1,0 +1,52 @@
+// target: qemu
+// expect-stdout: 0 1996959894 755167117
+// expect-stdout: 3421780262
+// expect-stdout: 0 9 16 21 24 25
+// expect-stdout: 120 7
+fun make_crc_table(poly: u32): Array<u32, 256> {
+    var t: Array<u32, 256>
+    for i in 0..<256 {
+        var c: u32 = i as u32
+        for k in 0..<8 {
+            if c & 1 == 1 {
+                c = (c >> 1) ^ poly
+            } else {
+                c = c >> 1
+            }
+        }
+        t[i] = c
+    }
+    return t
+}
+
+val CRC_TABLE = comptime make_crc_table(0xEDB88320)
+
+// A table built right where it is declared.
+val PARABOLA: Array<u8, 6> = comptime {
+    var t: Array<u8, 6>
+    for i in 0..<6 {
+        t[i] = (i * (10 - i)) as u8
+    }
+    t
+}
+
+fun factorial(n: u32): u32 {
+    if n <= 1 { return 1 }
+    return n * factorial(n - 1)
+}
+
+fun crc32(data: Slice<u8>): u32 {
+    var crc: u32 = 0xFFFFFFFF
+    for b in data {
+        crc = CRC_TABLE[((crc ^ (b as u32)) & 0xFF) as usize] ^ (crc >> 8)
+    }
+    return crc ^ 0xFFFFFFFF
+}
+
+fun main() {
+    println("{CRC_TABLE[0]} {CRC_TABLE[1]} {CRC_TABLE[255]}")
+    val msg: Array<u8, 9> = [49, 50, 51, 52, 53, 54, 55, 56, 57]
+    println("{crc32(msg)}")
+    println("{PARABOLA[0]} {PARABOLA[1]} {PARABOLA[2]} {PARABOLA[3]} {PARABOLA[4]} {PARABOLA[5]}")
+    println("{comptime factorial(5)} {comptime { 3 + 4 }}")
+}

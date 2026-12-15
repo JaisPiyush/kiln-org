@@ -1,0 +1,13 @@
+import c "../../c/mock.h" as mock
+
+fun main() {
+    var buf: Array<u8, 4> = [0, 0, 0, 0]
+    mock.mock_fill(&buf[0], 4, 7)
+    val total: i32 = mock.mock_sum(&buf[0], 4)
+    val limit: u32 = mock.MOCK_MAX
+    val ok = mock.mock_is_even(limit)
+    if ok && total > mock.MOCK_NEG {
+        val dev = mock.mock_open(1)
+        mock.mock_close(dev)
+    }
+}

@@ -1,0 +1,6 @@
+import c "../../c/mock.h" as mock
+
+fun main() {
+    val s: bool = true
+    val x = mock.mock_add(s, 2)  //~ ERROR E0302
+}

@@ -1,0 +1,15 @@
+fun delay(d: Duration) {}
+
+fun main() {
+    delay(500.ms)
+    delay(1.s + 250.ms)
+    delay(2 * 10.us)
+    val f: Frequency = 48.MHz
+    val half = f / 2
+    val ratio: u32 = f / 1.MHz
+    val ok = 1.ms > 999.us
+    val volts: Voltage = 3.3.V
+    val baud: Baud = 115200.baud
+    val sz: DataSize = 4.KB + 16.B
+    val cur: Current = 20.mA
+}

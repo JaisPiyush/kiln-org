@@ -1,0 +1,13 @@
+[package]
+name = "kiln-comptime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+kiln-diag = { path = "../kiln-diag" }
+kiln-syntax = { path = "../kiln-syntax" }
+kiln-check = { path = "../kiln-check" }
+
+[lints]
+workspace = true

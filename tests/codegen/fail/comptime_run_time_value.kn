@@ -1,0 +1,4 @@
+fun f(x: u32): u32 {
+    return comptime x   //~ ERROR E0380
+}
+fun main() {}

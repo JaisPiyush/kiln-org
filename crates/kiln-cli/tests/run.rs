@@ -94,7 +94,16 @@ fn run_programs_in_qemu() {
             }
         };
         let dir = std::env::temp_dir().join(format!("kiln-test-{}-{name}", std::process::id()));
-        let elf = match toolchain::build_elf(&tools, &c, &dir, &name) {
+        let elf = match toolchain::build_elf_with(
+            &tools,
+            &c,
+            &dir,
+            &name,
+            &toolchain::CBuild {
+                includes: vec![path.parent().unwrap().to_path_buf()],
+                ..Default::default()
+            },
+        ) {
             Ok(e) => e,
             Err(e) => {
                 failures.push(format!("{name}: C build failed:\n{e}"));

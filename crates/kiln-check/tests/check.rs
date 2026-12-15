@@ -20,7 +20,7 @@ fn files(dir: &str) -> Vec<PathBuf> {
 }
 
 /// Loads the SVD files a program imports, relative to the program (the CLI does the same).
-fn hardware(parsed: &kiln_syntax::Parsed, path: &Path) -> kiln_check::Hardware {
+fn hardware(parsed: &kiln_syntax::Parsed, path: &Path) -> Option<kiln_check::Hardware> {
     use kiln_syntax::ast::{ForeignLang, ImportKind};
     let mut hw = kiln_check::Hardware::default();
     for imp in &parsed.file.imports {
@@ -33,11 +33,47 @@ fn hardware(parsed: &kiln_syntax::Parsed, path: &Path) -> kiln_check::Hardware {
         {
             hw.svd.insert(file.clone(), kiln_svd::parse(&text).unwrap());
         }
+        if let ImportKind::Foreign {
+            lang: ForeignLang::C,
+            file,
+            alias,
+            ..
+        } = &imp.kind
+        {
+            let res = std::process::Command::new("clang")
+                .arg("-print-resource-dir")
+                .output()
+                .ok()
+                .or_else(|| {
+                    std::process::Command::new("/opt/homebrew/opt/llvm/bin/clang")
+                        .arg("-print-resource-dir")
+                        .output()
+                        .ok()
+                })
+                .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+                .unwrap_or_default();
+            let opts = kiln_cimport::Options {
+                extra_args: vec!["-resource-dir".into(), res],
+                ..Default::default()
+            };
+            match kiln_cimport::import(&path.parent().unwrap().join(file), &opts) {
+                Ok(m) => {
+                    hw.c.insert(alias.name.clone(), m);
+                }
+                Err(e) if e.contains("cannot load libclang") => {
+                    assert!(std::env::var_os("KILN_REQUIRE_TOOLS").is_none(), "{e}");
+                    return None;
+                }
+                Err(e) => {
+                    hw.c_errors.insert(alias.name.clone(), e);
+                }
+            }
+        }
     }
-    hw
+    Some(hw)
 }
 
-fn run(path: &Path) -> (SourceFile, Vec<kiln_diag::Diagnostic>) {
+fn run(path: &Path) -> Option<(SourceFile, Vec<kiln_diag::Diagnostic>)> {
     let src = std::fs::read_to_string(path).unwrap().replace("\r\n", "\n");
     let file = SourceFile::new(path.display().to_string(), src.clone());
     let parsed = kiln_syntax::parse(&src);
@@ -47,15 +83,18 @@ fn run(path: &Path) -> (SourceFile, Vec<kiln_diag::Diagnostic>) {
         path.display(),
         parsed.diags
     );
-    let diags = kiln_check::check_with(&parsed, &hardware(&parsed, path)).diags;
-    (file, diags)
+    // `None`: the program imports C and libclang is not installed, so it cannot be checked here.
+    let diags = kiln_check::check_with(&parsed, &hardware(&parsed, path)?).diags;
+    Some((file, diags))
 }
 
 #[test]
 fn passing_programs_have_no_diagnostics() {
     let mut failures = Vec::new();
     for p in files("pass") {
-        let (file, diags) = run(&p);
+        let Some((file, diags)) = run(&p) else {
+            continue;
+        };
         if !diags.is_empty() {
             let r: Vec<String> = diags.iter().map(|d| kiln_diag::render(d, &file)).collect();
             failures.push(format!(
@@ -74,7 +113,9 @@ fn failing_programs_give_exactly_the_marked_errors() {
     let all = files("fail");
     assert!(all.len() >= 50, "expected at least 50 failing programs");
     for p in all {
-        let (file, diags) = run(&p);
+        let Some((file, diags)) = run(&p) else {
+            continue;
+        };
         let mut expected: Vec<(usize, String)> = Vec::new();
         for (i, line) in file.text.lines().enumerate() {
             if let Some(idx) = line.find("//~ ERROR ") {
@@ -109,7 +150,9 @@ fn failing_programs_give_exactly_the_marked_errors() {
 #[test]
 fn diagnostics_are_well_formed() {
     for p in files("fail") {
-        let (file, diags) = run(&p);
+        let Some((file, diags)) = run(&p) else {
+            continue;
+        };
         for d in diags {
             assert!(
                 d.code.starts_with('E') && d.code.len() == 5,

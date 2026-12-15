@@ -1,0 +1,3 @@
+fun g() {
+    val x = 1.ms * 2.ms   //~ ERROR E0371
+}

@@ -1,0 +1,12 @@
+[package]
+name = "kiln-fmt"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+kiln-diag = { path = "../kiln-diag" }
+kiln-syntax = { path = "../kiln-syntax" }
+
+[lints]
+workspace = true

@@ -1,0 +1,6 @@
+import c "../../c/mock.h" as mock
+
+fun main() {
+    var buf: Array<u8, 4> = [0, 0, 0, 0]
+    mock.mock_fill(buf, 4, 1)  //~ ERROR E0330
+}

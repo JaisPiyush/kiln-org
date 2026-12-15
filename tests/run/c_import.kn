@@ -1,0 +1,26 @@
+// target: qemu
+// expect-stdout: 12 true false
+// expect-stdout: 255 -4 16
+// expect-stdout: 28 5 2
+// expect-stdout: 0 2
+import c "../c/mock.h" as mock
+
+fun main() {
+    // Plain integers and bools cross the boundary as their C types.
+    val sum = mock.mock_add(5, 7)
+    println("{sum} {mock.mock_is_even(4)} {mock.mock_is_even(7)}")
+
+    // Integer `#define`s are constants; they take the type of the place that uses them.
+    val m: u32 = mock.MOCK_MAX
+    val n: i32 = mock.MOCK_NEG
+    val h: u32 = mock.MOCK_HEX
+    println("{m} {n} {h}")
+
+    // `&x` lends a pointer for the length of the call.
+    var buf: Array<u8, 4> = [0, 0, 0, 0]
+    mock.mock_fill(&buf[0], 4, 7)
+    println("{mock.mock_sum(&buf[0], 4)} {buf[0] - 2} {mock.mock_check(-1)}")
+
+    // C enum constants are integers for now.
+    println("{mock.MOCK_OK} {mock.MOCK_FAIL}")
+}

@@ -14,12 +14,6 @@ fn peel(t: Option<&Ty>) -> Option<&Ty> {
     }
 }
 
-/// Unit members such as `500.ms` and `3.3.V`; their types arrive with units on Dec 31.
-const UNIT_NAMES: &[&str] = &[
-    "ns", "us", "ms", "s", "min", "Hz", "kHz", "MHz", "GHz", "baud", "V", "mV", "A", "mA", "B",
-    "KB", "MB", "bit", "kbit",
-];
-
 /// What a `when` has covered so far.
 #[derive(Default)]
 struct Coverage {
@@ -171,7 +165,11 @@ impl Checker<'_> {
                     Ty::TypeVal(Box::new(Ty::ErrorSet(self.item_def[&item])))
                 }
                 SymKind::Const(item) | SymKind::Static(item) => self.item_type(item),
-                SymKind::Import => self.svd_chip(name).map_or(Ty::Unknown, Ty::Chip),
+                SymKind::Import => self
+                    .svd_chip(name)
+                    .map(Ty::Chip)
+                    .or_else(|| self.cmod_alias.get(name).map(|&m| Ty::CMod(m)))
+                    .unwrap_or(Ty::Unknown),
                 SymKind::App(_) => Ty::Unknown,
             };
         }
@@ -460,6 +458,7 @@ impl Checker<'_> {
                     || target.is_poison()
                     || from == target
                     || (from.is_numeric() && target.is_numeric())
+                    || (matches!(from, Ty::Qty(_)) && matches!(target, Ty::Int { .. }))
                     || (matches!(from, Ty::Bool | Ty::Enum(_)) && matches!(target, Ty::Int { .. }));
                 if !ok {
                     let msg = format!(
@@ -628,11 +627,11 @@ impl Checker<'_> {
     // ------------------------------------------------------------ fields and methods
 
     fn check_field(&mut self, base: &Ty, name: &str, span: Span, base_expr: ExprId) -> Ty {
-        let _ = base_expr;
         match base {
             Ty::Chip(_) | Ty::Periph(..) | Ty::Reg(..) | Ty::RegVal { .. } => {
                 self.hw_field(base, name, span)
             }
+            Ty::CMod(m) => self.c_member(*m, name, span),
             Ty::TypeVal(inner) => match &**inner {
                 Ty::Enum(d) => {
                     if self.enums[*d].variants.iter().any(|v| v == name) {
@@ -686,7 +685,11 @@ impl Checker<'_> {
                 Ty::Err
             }
             Ty::Array(..) | Ty::Slice(..) if name == "len" => Ty::u32(),
-            Ty::IntLit | Ty::FloatLit if UNIT_NAMES.contains(&name) => Ty::Unknown,
+            Ty::IntLit | Ty::FloatLit if Dim::of_unit(name).is_some() => {
+                self.unit_literal(base_expr, name, span)
+            }
+            // Integer methods such as `5.bit(0)` are not implemented yet.
+            Ty::IntLit | Ty::FloatLit if matches!(name, "bit" | "kbit") => Ty::Unknown,
             Ty::Optional(_) => {
                 self.err_help(
                     "E0317",
@@ -736,6 +739,7 @@ impl Checker<'_> {
                 sig.ret
             }
             Ty::RegFn(c, p, r, m) => self.hw_call(e, c, p, r, m, args),
+            Ty::CFun(m, f) => self.c_call(e, m, f, args),
             Ty::Method(f) => {
                 let sig = self.funs[f].clone();
                 if sig.self_mode != SelfMode::Plain {
@@ -1661,7 +1665,14 @@ impl Checker<'_> {
                 } else {
                     Some(tl.clone())
                 };
+                let hint = match (&tl, op) {
+                    (Ty::Qty(_), Mul | Div) => Some(Ty::u32()),
+                    _ => hint,
+                };
                 let tr = self.check_expr(rhs, hint.as_ref());
+                if matches!(tl, Ty::Qty(_)) || matches!(tr, Ty::Qty(_)) {
+                    return self.qty_binary(op, sym, (lhs, rhs), (&tl, &tr), span);
+                }
                 let Some(t) = self.unify_operands(lhs, rhs, &tl, &tr) else {
                     if matches!(
                         (&tl, &tr),

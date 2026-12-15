@@ -55,10 +55,71 @@ pub enum Ty {
         periph: usize,
         reg: usize,
     },
-    /// Something from a feature that is not implemented yet (imports, units). It matches anything.
+    /// An `import c` alias, and one of its functions (module index, function index).
+    CMod(usize),
+    CFun(usize, usize),
+    /// A C struct or union known by name only, as in `Ptr<struct foo>`.
+    COpaque(String),
+    /// A dimensioned quantity such as `500.ms`: a `u32` at run time, in the dimension's base unit.
+    Qty(Dim),
+    /// Something from a feature that is not implemented yet. It matches anything.
     Unknown,
     /// Something that already produced an error; it matches anything so errors do not cascade.
     Err,
+}
+
+/// What a quantity measures. At run time each is a `u32` counting the base unit in brackets.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Dim {
+    /// Microseconds.
+    Time,
+    /// Hertz.
+    Freq,
+    /// Millivolts.
+    Voltage,
+    /// Microamperes.
+    Current,
+    /// Bytes.
+    Size,
+    /// Symbols per second.
+    Baud,
+}
+
+impl Dim {
+    pub fn name(self) -> &'static str {
+        match self {
+            Dim::Time => "Duration",
+            Dim::Freq => "Frequency",
+            Dim::Voltage => "Voltage",
+            Dim::Current => "Current",
+            Dim::Size => "DataSize",
+            Dim::Baud => "Baud",
+        }
+    }
+
+    /// The dimension a unit name measures and how many base units one of it is, as `(mul, div)`.
+    pub fn of_unit(unit: &str) -> Option<(Dim, u64, u64)> {
+        Some(match unit {
+            "ns" => (Dim::Time, 1, 1000),
+            "us" => (Dim::Time, 1, 1),
+            "ms" => (Dim::Time, 1_000, 1),
+            "s" => (Dim::Time, 1_000_000, 1),
+            "min" => (Dim::Time, 60_000_000, 1),
+            "Hz" => (Dim::Freq, 1, 1),
+            "kHz" => (Dim::Freq, 1_000, 1),
+            "MHz" => (Dim::Freq, 1_000_000, 1),
+            "GHz" => (Dim::Freq, 1_000_000_000, 1),
+            "mV" => (Dim::Voltage, 1, 1),
+            "V" => (Dim::Voltage, 1_000, 1),
+            "mA" => (Dim::Current, 1_000, 1),
+            "A" => (Dim::Current, 1_000_000, 1),
+            "B" => (Dim::Size, 1, 1),
+            "KB" => (Dim::Size, 1_024, 1),
+            "MB" => (Dim::Size, 1_048_576, 1),
+            "baud" => (Dim::Baud, 1, 1),
+            _ => return None,
+        })
+    }
 }
 
 impl Ty {

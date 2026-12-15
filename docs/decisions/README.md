@@ -17,3 +17,8 @@ One file per decision, numbered. The language spec is the source of truth and co
 | [0009](0009-saturating-multiply-assignment.md) | Add `*\|=` for symmetry with `+\|=` and `-\|=` | Proposed |
 | [0010](0010-c-backend-shape.md) | How the v0 C backend is built: no KIR, inline `defer`, error codes, runtime routines | Proposed, spec updated |
 | [0011](0011-hardware-imports-shape.md) | How `import svd` and `import c` are built in v0 | Proposed |
+| [0012](0012-import-c-shape.md) | How `import c` is built in v0: libclang at run time, what imports and what is skipped | Proposed |
+| [0013](0013-projects-and-the-kiln-command.md) | Projects, `kiln.toml` and the project commands | Proposed |
+| [0014](0014-the-formatter.md) | How `kiln fmt` formats: line breaks stay, output is proven token-identical | Proposed |
+| [0015](0015-quantities-and-units.md) | Quantities: six dimensions as typed `u32`s, `500.ms` computed at compile time | Proposed |
+| [0016](0016-comptime-evaluation.md) | Compile-time evaluation: a new `kiln-comptime` stage, tables as `static const` | Proposed |

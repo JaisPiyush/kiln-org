@@ -17,6 +17,10 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Default)]
 pub struct Hardware {
     pub svd: BTreeMap<String, Device>,
+    /// The C headers a program imports, by the alias in `import c "…" as alias`.
+    pub c: BTreeMap<String, kiln_cimport::CModule>,
+    /// Why a header could not be read, by alias, for the error message.
+    pub c_errors: BTreeMap<String, String>,
 }
 
 /// The four things a register can do.

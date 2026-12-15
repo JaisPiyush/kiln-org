@@ -1,0 +1,29 @@
+// target: qemu
+// expect-stdout: 500000 500 2000000
+// expect-stdout: 3300 100 48000000
+// expect-stdout: 1500000 2 true
+// expect-stdout: 3300 115200 4096
+fun wait(d: Duration): u32 {
+    return d as u32
+}
+
+fun main() {
+    // Quantities are integers in the base unit of their dimension: microseconds for time.
+    val a = 500.ms
+    val b = 500.ms / 1000
+    val c = 2.s
+    println("{a as u32} {b as u32} {wait(c)}")
+
+    val v = 3.3.V
+    val p: Frequency = 100.Hz
+    val clk = 48.MHz
+    println("{v as u32} {p as u32} {clk as u32}")
+
+    // `ms` and `us` mix: both are time, and the conversion happens at compile time.
+    val total = 1.s + 500.ms
+    val ratio = total / 750.ms
+    println("{total as u32} {ratio} {250.us < 1.ms}")
+
+    val size = 4.KB
+    println("{v as u32} {115200.baud as u32} {size as u32}")
+}

@@ -25,7 +25,8 @@ impl Gen<'_> {
             Ty::ErrorUnion { ok, .. } => format!("res_{}", self.tag(ok)),
             Ty::Ptr(e, false) => format!("ptr_{}", self.tag(e)),
             Ty::Ptr(e, true) => format!("mptr_{}", self.tag(e)),
-            Ty::RegVal { .. } => "u32".into(),
+            Ty::RegVal { .. } | Ty::Qty(_) => "u32".into(),
+            Ty::COpaque(name) => name.replace(' ', "_"),
             _ => "unknown".into(),
         }
     }
@@ -42,7 +43,8 @@ impl Gen<'_> {
                 "float".into()
             }
             Ty::ErrorSet(_) | Ty::ErrorLit(_) => "uint16_t".into(),
-            Ty::RegVal { .. } => "uint32_t".into(),
+            Ty::RegVal { .. } | Ty::Qty(_) => "uint32_t".into(),
+            Ty::COpaque(name) => name.clone(),
             Ty::Struct(d) => {
                 let name = format!("kn_{}", self.ck.structs[*d].name);
                 if self.type_done.insert(name.clone()) {

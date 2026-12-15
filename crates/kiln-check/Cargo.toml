@@ -9,6 +9,7 @@ kiln-diag = { path = "../kiln-diag" }
 kiln-syntax = { path = "../kiln-syntax" }
 kiln-resolve = { path = "../kiln-resolve" }
 kiln-svd = { path = "../kiln-svd" }
+kiln-cimport = { path = "../kiln-cimport" }
 
 [lints]
 workspace = true

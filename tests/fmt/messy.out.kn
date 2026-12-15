@@ -1,0 +1,50 @@
+// header comment
+
+import hal.i2c.{I2c, I2cError}
+fun add(a: u32, b: u32): u32 {
+    return a + b * 2  // sum
+}
+struct P { x: u8, y: u8 }
+
+fun main() {
+    val x = add(1, 2)
+    var y: i32 = -x + 3;
+    if x>0 && y<5 {
+        println("hi {x}")
+    } else {
+        println("no")
+    }
+
+    val items = [1, 2,
+        3, 4,
+        5]
+    val r = compute(a,
+        b,
+        c)
+    val z = foo
+        .bar()
+        .baz()
+    val v = maybe()
+        ?: 0
+    when x {
+        .A -> 1
+        .B -> 2
+        else -> 3
+    }
+    val p = P(x: 1, y: 2)
+    val q = .{ a: 1, b: 2 }
+    val s = .{
+        x: 1,
+        y: 2,
+    }
+    /* block
+     comment */
+    loop {
+        // only a comment
+    }
+    x = -y
+    x = a - -b
+    foo(&x)
+    val w = !flag
+}
+// trailing

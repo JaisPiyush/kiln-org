@@ -1,6 +1,8 @@
 //! The pieces of the `kiln` command that tests also use: running the compiler on a file, and
 //! building and running the C it produces.
 
+pub mod project;
+pub mod rp2040;
 pub mod toolchain;
 
 mod pages {
@@ -24,41 +26,124 @@ pub fn read_source(path: &str) -> Result<SourceFile, String> {
     Ok(SourceFile::new(path, text.replace("\r\n", "\n")))
 }
 
-/// Loads the SVD files a source file imports. A path is relative to the importing file. A file
-/// that cannot be read or parsed is left out, and the checker reports it at the `import`.
-pub fn load_hardware(parsed: &kiln_syntax::Parsed, source_name: &str) -> kiln_check::Hardware {
-    use kiln_syntax::ast::{ForeignLang, ImportKind};
-    let dir = std::path::Path::new(source_name)
-        .parent()
-        .map(std::path::Path::to_path_buf)
-        .unwrap_or_default();
+/// Loads what a source file imports from outside Kiln: SVD files and C headers. A path is
+/// relative to the importing file. Anything that cannot be read is left out, and the checker
+/// reports it at the `import` (with libclang's reason for a header).
+pub fn load_hardware(
+    parsed: &kiln_syntax::Parsed,
+    dir: &std::path::Path,
+    cb: &toolchain::CBuild,
+) -> kiln_check::Hardware {
+    use kiln_syntax::ast::{ExprKind, ForeignDirective, ForeignLang, ImportKind};
+    let dir = dir.to_path_buf();
     let mut hw = kiln_check::Hardware::default();
     for imp in &parsed.file.imports {
-        if let ImportKind::Foreign {
-            lang: ForeignLang::Svd,
+        let ImportKind::Foreign {
+            lang,
             file,
-            ..
+            alias,
+            directives,
         } = &imp.kind
-            && let Ok(text) = std::fs::read_to_string(dir.join(file))
-            && let Ok(dev) = kiln_svd::parse(&text)
-        {
-            hw.svd.insert(file.clone(), dev);
+        else {
+            continue;
+        };
+        match lang {
+            ForeignLang::Svd => {
+                // A file next to the program wins; otherwise a chip file that ships with `kiln`.
+                let text = std::fs::read_to_string(dir.join(file))
+                    .ok()
+                    .or_else(|| builtin_svd(file).map(str::to_string));
+                if let Some(text) = text
+                    && let Ok(dev) = kiln_svd::parse(&text)
+                {
+                    hw.svd.insert(file.clone(), dev);
+                }
+            }
+            ForeignLang::C => {
+                let mut include_dirs = vec![dir.clone()];
+                include_dirs.extend(cb.includes.iter().cloned());
+                let mut opts = kiln_cimport::Options {
+                    include_dirs,
+                    defines: cb.defines.clone(),
+                    ..kiln_cimport::Options::default()
+                };
+                for d in directives {
+                    if let ForeignDirective::Define { name, value } = d {
+                        let v = value.and_then(|e| match &parsed.ast.expr(e).kind {
+                            ExprKind::Int(v) => Some(v.to_string()),
+                            _ => None,
+                        });
+                        opts.defines.push((name.name.clone(), v));
+                    }
+                }
+                if let Ok(t) = toolchain::find_tools()
+                    && let Some(res) = toolchain::resource_dir(&t)
+                {
+                    opts.extra_args = vec!["-resource-dir".into(), res];
+                }
+                // Find the header the way the C compiler will: next to the program, then in the
+                // include folders.
+                let header = std::iter::once(&dir)
+                    .chain(cb.includes.iter())
+                    .map(|d| d.join(file))
+                    .find(|p| p.is_file())
+                    .unwrap_or_else(|| dir.join(file));
+                match kiln_cimport::import(&header, &opts) {
+                    Ok(m) => {
+                        hw.c.insert(alias.name.clone(), m);
+                    }
+                    Err(e) => {
+                        hw.c_errors.insert(alias.name.clone(), e);
+                    }
+                }
+            }
+            ForeignLang::Cpp => {}
         }
     }
     hw
 }
 
+/// The SVD files that ship inside `kiln`, so a new project needs no copy of them.
+pub fn builtin_svd(name: &str) -> Option<&'static str> {
+    match name {
+        "RP2040.svd" => Some(include_str!("../../../chips/rp2040/RP2040.svd")),
+        _ => None,
+    }
+}
+
 /// Everything from source text to C: parse, check, generate.
 pub fn compile_to_c(file: &SourceFile, entry: bool) -> Result<String, Vec<Diagnostic>> {
+    let base = std::path::Path::new(&file.name)
+        .parent()
+        .map(std::path::Path::to_path_buf)
+        .unwrap_or_default();
+    compile_to_c_in(file, &base, &toolchain::CBuild::default(), entry)
+}
+
+/// Like [`compile_to_c`], with the folder that imports are relative to and the project's C settings.
+pub fn compile_to_c_in(
+    file: &SourceFile,
+    base: &std::path::Path,
+    cb: &toolchain::CBuild,
+    entry: bool,
+) -> Result<String, Vec<Diagnostic>> {
     let parsed = kiln_syntax::parse(&file.text);
     if !parsed.diags.is_empty() {
         return Err(parsed.diags);
     }
-    let checked = kiln_check::check_with(&parsed, &load_hardware(&parsed, &file.name));
+    let checked = kiln_check::check_with(&parsed, &load_hardware(&parsed, base, cb));
     if !checked.diags.is_empty() {
         return Err(checked.diags);
     }
-    kiln_codegen_c::generate(file, &parsed, &checked, &kiln_codegen_c::Options { entry })
+    let ct = kiln_comptime::evaluate(&parsed, &checked);
+    if !ct.diags.is_empty() {
+        return Err(ct.diags);
+    }
+    let opts = kiln_codegen_c::Options {
+        entry,
+        comptime: ct.values,
+    };
+    kiln_codegen_c::generate(file, &parsed, &checked, &opts)
 }
 
 /// Renders diagnostics the way the command line prints them.

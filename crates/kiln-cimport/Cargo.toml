@@ -1,0 +1,12 @@
+[package]
+name = "kiln-cimport"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# libclang is loaded at run time, so only `import c` needs it installed.
+clang-sys = { version = "1.9", features = ["runtime", "clang_5_0"] }
+
+[lints]
+workspace = true

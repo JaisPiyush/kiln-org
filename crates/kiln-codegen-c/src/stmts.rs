@@ -120,7 +120,10 @@ impl Gen<'_> {
     pub(crate) fn lower_to(&mut self, e: ExprId, dest: &Dest) {
         let ast = self.ast;
         match &ast.expr(e).kind {
-            ExprKind::Paren(x) | ExprKind::Comptime(x) => self.lower_to(*x, dest),
+            ExprKind::Paren(x) => self.lower_to(*x, dest),
+            ExprKind::Comptime(x) if !self.opts.comptime.contains_key(&e.0) => {
+                self.lower_to(*x, dest);
+            }
             ExprKind::Block(b) | ExprKind::Unsafe(b) => self.block_into(b, dest),
             ExprKind::If { cond, then, els } => self.if_into(cond, then, *els, dest),
             ExprKind::When { subject, arms } => self.when_into(*subject, arms, dest),

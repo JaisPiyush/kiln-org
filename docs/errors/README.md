@@ -6,7 +6,7 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 | --- | --- |
 | E0001–E0005 | Lexer: strings, numbers, characters, comments |
 | E0100–E0105 | Parser: syntax and limits |
-| E0201–E0202 | Names: duplicate definitions, an SVD file that cannot be loaded |
+| E0201–E0203 | Names: duplicate definitions, an SVD file or C header that cannot be loaded |
 | E0250 | Features the v0 compiler does not implement yet |
 | E0260–E0261 | The C backend: forms it cannot generate yet, a missing or wrong `main` |
 | E0301–E0317 | Type checking: types, calls, operators, control flow, errors and optionals |
@@ -14,7 +14,9 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 | E0330–E0331 | Parameter conventions (`inout`) |
 | E0340–E0345 | Mutability |
 | E0350–E0351 | Indexing and struct literals |
-| E0360–E0364 | Registers from `import svd` |
+| E0360–E0365 | Registers from `import svd`, names from `import c` |
+| E0370–E0371 | Quantities: `500.ms`, `48.MHz`, `3.3.V` |
+| E0380–E0381 | `comptime` evaluation |
 
 ## All codes
 
@@ -31,6 +33,7 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 - [E0105](E0105.md): Import after a declaration
 - [E0201](E0201.md): Defined twice
 - [E0202](E0202.md): The SVD file could not be loaded
+- [E0203](E0203.md): The C header could not be read
 - [E0250](E0250.md): Not supported in v0
 - [E0260](E0260.md): Not supported by the C backend yet
 - [E0261](E0261.md): Missing or wrong `main`
@@ -67,3 +70,8 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 - [E0361](E0361.md): A register or field cannot be read
 - [E0362](E0362.md): A field cannot be written this way
 - [E0364](E0364.md): A register method got the wrong kind of argument
+- [E0365](E0365.md): No such function or constant in the C header
+- [E0370](E0370.md): A quantity cannot be written exactly
+- [E0371](E0371.md): An operator does not work on these quantities
+- [E0380](E0380.md): This cannot be evaluated at compile time
+- [E0381](E0381.md): A comptime computation failed

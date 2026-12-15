@@ -1,0 +1,4 @@
+import c "../../c/nothing.h" as mock  //~ ERROR E0203
+
+fun main() {
+}

@@ -17,7 +17,12 @@ kiln-diag = { path = "../kiln-diag" }
 kiln-syntax = { path = "../kiln-syntax" }
 kiln-check = { path = "../kiln-check" }
 kiln-codegen-c = { path = "../kiln-codegen-c" }
+kiln-comptime = { path = "../kiln-comptime" }
 kiln-svd = { path = "../kiln-svd" }
+kiln-link = { path = "../kiln-link" }
+kiln-cimport = { path = "../kiln-cimport" }
+kiln-manifest = { path = "../kiln-manifest" }
+kiln-fmt = { path = "../kiln-fmt" }
 
 [lints]
 workspace = true

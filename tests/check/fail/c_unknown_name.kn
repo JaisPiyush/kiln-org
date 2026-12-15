@@ -1,0 +1,5 @@
+import c "../../c/mock.h" as mock
+
+fun main() {
+    val x = mock.nope(1)  //~ ERROR E0365
+}

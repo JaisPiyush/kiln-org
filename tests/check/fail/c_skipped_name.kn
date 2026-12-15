@@ -1,0 +1,5 @@
+import c "../../c/mock.h" as mock
+
+fun main() {
+    mock.mock_printf(1)  //~ ERROR E0365
+}

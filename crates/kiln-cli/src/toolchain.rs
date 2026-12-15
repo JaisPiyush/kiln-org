@@ -6,6 +6,7 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 const RUNTIME_C: &str = include_str!("../../../runtime/qemu_m0/runtime.c");
+const SUPPORT_C: &str = include_str!("../../../runtime/common/support.c");
 const LINK_LD: &str = include_str!("../../../runtime/qemu_m0/link.ld");
 
 /// The flags every generated and runtime C file is compiled with (developer guide, "The generated C").
@@ -24,6 +25,16 @@ pub const CFLAGS: &[&str] = &[
     "-Wconversion",
     "-Werror",
 ];
+
+/// What a project adds to the build: C sources and what C code (and `import c`) sees.
+#[derive(Clone, Debug, Default)]
+pub struct CBuild {
+    /// Folders for `#include "…"`: the importing file's folder and the project's `[c] include`.
+    pub includes: Vec<PathBuf>,
+    /// C files compiled and linked with the program.
+    pub sources: Vec<PathBuf>,
+    pub defines: Vec<(String, Option<String>)>,
+}
 
 pub struct Tools {
     pub clang: PathBuf,
@@ -47,6 +58,17 @@ fn find(name: &str, env: &str, extra: &[&str]) -> Option<PathBuf> {
         }
     }
     None
+}
+
+/// Finds `probe-rs`, the tool that flashes a board and streams its log (ADR 0013).
+pub fn find_probe_rs() -> Option<PathBuf> {
+    let home = std::env::var("HOME").unwrap_or_default();
+    let cargo_bin = format!("{home}/.cargo/bin");
+    find(
+        "probe-rs",
+        "KILN_PROBE_RS",
+        &[&cargo_bin, "/opt/homebrew/bin", "/usr/local/bin"],
+    )
 }
 
 /// Finds the build tools. QEMU is only needed to run, so its absence is not an error here.
@@ -90,7 +112,7 @@ pub fn find_tools() -> Result<Tools, Vec<String>> {
     }
 }
 
-fn run(cmd: &mut Command, what: &str) -> Result<(), String> {
+pub(crate) fn run(cmd: &mut Command, what: &str) -> Result<(), String> {
     let out = cmd
         .output()
         .map_err(|e| format!("cannot run {what}: {e}"))?;
@@ -105,37 +127,123 @@ fn run(cmd: &mut Command, what: &str) -> Result<(), String> {
     }
 }
 
+/// Where clang keeps its own headers (`stdint.h`), which libclang needs when it reads a header.
+pub fn resource_dir(tools: &Tools) -> Option<String> {
+    let out = Command::new(&tools.clang)
+        .arg("-print-resource-dir")
+        .output()
+        .ok()?;
+    out.status
+        .success()
+        .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+fn define_args(defines: &[(String, Option<String>)]) -> Vec<String> {
+    defines
+        .iter()
+        .map(|(n, v)| match v {
+            Some(v) => format!("-D{n}={v}"),
+            None => format!("-D{n}"),
+        })
+        .collect()
+}
+
+/// Compiles the project's own C files. They are someone else's code, so they get the target
+/// flags but not `-Werror` or `-Wconversion`. Objects go in `dir`, never next to the source.
+pub(crate) fn compile_vendor(
+    tools: &Tools,
+    cb: &CBuild,
+    dir: &Path,
+) -> Result<Vec<PathBuf>, String> {
+    let mut objs = Vec::new();
+    for (i, src) in cb.sources.iter().enumerate() {
+        let stem = src
+            .file_stem()
+            .map_or_else(|| "src".to_string(), |s| s.to_string_lossy().into_owned());
+        let o = dir.join(format!("c{i}_{stem}.o"));
+        run(
+            Command::new(&tools.clang)
+                .args([
+                    "--target=thumbv6m-none-eabi",
+                    "-mcpu=cortex-m0plus",
+                    "-mthumb",
+                    "-ffreestanding",
+                    "-ffunction-sections",
+                    "-fdata-sections",
+                    "-Os",
+                    "-std=gnu11",
+                ])
+                .args(cb.includes.iter().map(|d| format!("-I{}", d.display())))
+                .args(define_args(&cb.defines))
+                .arg("-c")
+                .arg(src)
+                .arg("-o")
+                .arg(&o),
+            &format!("clang ({})", src.display()),
+        )?;
+        objs.push(o);
+    }
+    Ok(objs)
+}
+
+/// Writes `text` to `dir/file`.
+pub(crate) fn write_file(dir: &Path, file: &str, text: &str) -> Result<PathBuf, String> {
+    let p = dir.join(file);
+    std::fs::write(&p, text).map_err(|e| format!("cannot write {}: {e}", p.display()))?;
+    Ok(p)
+}
+
+/// Compiles one C file of the program or runtime with the standard flags, returning the object.
+pub(crate) fn compile_c(
+    tools: &Tools,
+    c: &Path,
+    what: &str,
+    cb: &CBuild,
+) -> Result<PathBuf, String> {
+    let o = c.with_extension("o");
+    run(
+        Command::new(&tools.clang)
+            .args(CFLAGS)
+            .args(cb.includes.iter().map(|d| format!("-I{}", d.display())))
+            .args(define_args(&cb.defines))
+            .arg("-c")
+            .arg(c)
+            .arg("-o")
+            .arg(&o),
+        what,
+    )?;
+    Ok(o)
+}
+
 /// Compiles `c_source` and the runtime and links them into `dir/name.elf`.
 pub fn build_elf(tools: &Tools, c_source: &str, dir: &Path, name: &str) -> Result<PathBuf, String> {
+    build_elf_with(tools, c_source, dir, name, &CBuild::default())
+}
+
+/// Like [`build_elf`], with folders for the program's `#include "…"` lines (the folders of the
+/// `.kn` files that import C headers).
+pub fn build_elf_with(
+    tools: &Tools,
+    c_source: &str,
+    dir: &Path,
+    name: &str,
+    cb: &CBuild,
+) -> Result<PathBuf, String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
-    let write = |file: &str, text: &str| -> Result<PathBuf, String> {
-        let p = dir.join(file);
-        std::fs::write(&p, text).map_err(|e| format!("cannot write {}: {e}", p.display()))?;
-        Ok(p)
-    };
-    let prog_c = write(&format!("{name}.c"), c_source)?;
-    let rt_c = write("runtime.c", RUNTIME_C)?;
-    let ld = write("link.ld", LINK_LD)?;
-    let prog_o = dir.join(format!("{name}.o"));
-    let rt_o = dir.join("runtime.o");
-    run(
-        Command::new(&tools.clang)
-            .args(CFLAGS)
-            .arg("-c")
-            .arg(&prog_c)
-            .arg("-o")
-            .arg(&prog_o),
+    let prog_c = write_file(dir, &format!("{name}.c"), c_source)?;
+    let rt_c = write_file(dir, "runtime.c", RUNTIME_C)?;
+    let support_c = write_file(dir, "support.c", SUPPORT_C)?;
+    let ld = write_file(dir, "link.ld", LINK_LD)?;
+    let prog_o = compile_c(
+        tools,
+        &prog_c,
         "clang (the generated C; this is a compiler bug)",
+        cb,
     )?;
-    run(
-        Command::new(&tools.clang)
-            .args(CFLAGS)
-            .arg("-c")
-            .arg(&rt_c)
-            .arg("-o")
-            .arg(&rt_o),
-        "clang (the runtime)",
-    )?;
+    let none = CBuild::default();
+    let rt_o = compile_c(tools, &rt_c, "clang (the runtime)", &none)?;
+    let support_o = compile_c(tools, &support_c, "clang (the runtime support)", &none)?;
+    let vendor = compile_vendor(tools, cb, dir)?;
     let elf = dir.join(format!("{name}.elf"));
     run(
         Command::new(&tools.lld)
@@ -143,7 +251,9 @@ pub fn build_elf(tools: &Tools, c_source: &str, dir: &Path, name: &str) -> Resul
             .arg(&ld)
             .arg("--gc-sections")
             .arg(&rt_o)
+            .arg(&support_o)
             .arg(&prog_o)
+            .args(&vendor)
             .arg("-o")
             .arg(&elf),
         "lld",

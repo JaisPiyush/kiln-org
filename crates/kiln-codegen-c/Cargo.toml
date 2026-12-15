@@ -8,6 +8,7 @@ license.workspace = true
 kiln-diag = { path = "../kiln-diag" }
 kiln-syntax = { path = "../kiln-syntax" }
 kiln-check = { path = "../kiln-check" }
+kiln-comptime = { path = "../kiln-comptime" }
 
 [lints]
 workspace = true

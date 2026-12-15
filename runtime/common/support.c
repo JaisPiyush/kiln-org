@@ -1,0 +1,246 @@
+/* Kiln runtime support shared by every Cortex-M0/M0+ target.
+ *
+ * The 64-bit and 32-bit arithmetic routines the core lacks, the compiler support routines
+ * (`__aeabi_*`), and `memcpy` and friends. Freestanding: no libc (ADR 0010, point 5).
+ */
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+/* ---- 64-bit arithmetic -------------------------------------------------------------------
+ *
+ * The Cortex-M0 has no divide instruction and only a 32-bit multiply, and this build links no
+ * compiler-rt. The generated C never uses 64-bit `*`, `/` or `%` directly: it calls these.
+ * Shift-and-subtract is slow but small and obviously correct. Nothing here may use a 64-bit
+ * `*`, `/` or `%` itself, or the compiler would call the routine being defined.
+ */
+
+uint64_t kn_udivmod64(uint64_t n, uint64_t d, uint64_t *rem)
+{
+    uint64_t q = 0;
+    uint64_t r = 0;
+    for (int i = 63; i >= 0; i--) {
+        r = (r << 1) | ((n >> i) & 1u);
+        if (r >= d) {
+            r -= d;
+            q |= (uint64_t)1 << i;
+        }
+    }
+    *rem = r;
+    return q;
+}
+
+uint64_t kn_udiv64(uint64_t n, uint64_t d)
+{
+    uint64_t r;
+    return kn_udivmod64(n, d, &r);
+}
+
+uint64_t kn_urem64(uint64_t n, uint64_t d)
+{
+    uint64_t r;
+    kn_udivmod64(n, d, &r);
+    return r;
+}
+
+/* Signed division through magnitudes, so INT64_MIN needs no special case until the quotient. */
+int64_t kn_sdiv64(int64_t a, int64_t b)
+{
+    uint64_t ua = a < 0 ? 0 - (uint64_t)a : (uint64_t)a;
+    uint64_t ub = b < 0 ? 0 - (uint64_t)b : (uint64_t)b;
+    uint64_t q = kn_udiv64(ua, ub);
+    return ((a < 0) != (b < 0)) ? (int64_t)(0 - q) : (int64_t)q;
+}
+
+int64_t kn_srem64(int64_t a, int64_t b)
+{
+    uint64_t ua = a < 0 ? 0 - (uint64_t)a : (uint64_t)a;
+    uint64_t ub = b < 0 ? 0 - (uint64_t)b : (uint64_t)b;
+    uint64_t r = kn_urem64(ua, ub);
+    return a < 0 ? (int64_t)(0 - r) : (int64_t)r;
+}
+
+/* 32 x 32 -> 64 from 16-bit pieces: the M0 multiplier gives only the low 32 bits. */
+static uint64_t mul32x32(uint32_t a, uint32_t b)
+{
+    uint32_t al = a & 0xFFFFu, ah = a >> 16;
+    uint32_t bl = b & 0xFFFFu, bh = b >> 16;
+    uint32_t p0 = al * bl, p1 = al * bh, p2 = ah * bl, p3 = ah * bh;
+    uint32_t mid = (p0 >> 16) + (p1 & 0xFFFFu) + (p2 & 0xFFFFu);
+    uint32_t lo = (p0 & 0xFFFFu) | (mid << 16);
+    uint32_t hi = p3 + (p1 >> 16) + (p2 >> 16) + (mid >> 16);
+    return ((uint64_t)hi << 32) | lo;
+}
+
+/* Unsigned multiply that reports overflow. Returns true if the product does not fit. */
+bool kn_umul64(uint64_t a, uint64_t b, uint64_t *out)
+{
+    uint32_t al = (uint32_t)a, ah = (uint32_t)(a >> 32);
+    uint32_t bl = (uint32_t)b, bh = (uint32_t)(b >> 32);
+    if (ah != 0 && bh != 0) {
+        *out = 0;
+        return true;
+    }
+    uint64_t low = mul32x32(al, bl);
+    uint64_t cross = mul32x32(ah, bl) + mul32x32(al, bh); /* one term is zero */
+    bool overflow = (cross >> 32) != 0;
+    uint64_t shifted = cross << 32;
+    uint64_t sum = low + shifted;
+    if (sum < low) {
+        overflow = true;
+    }
+    *out = sum;
+    return overflow;
+}
+
+/* ---- compiler support routines ---------------------------------------------------------- */
+
+uint64_t __aeabi_lmul(uint64_t a, uint64_t b)
+{
+    uint32_t al = (uint32_t)a, ah = (uint32_t)(a >> 32);
+    uint32_t bl = (uint32_t)b, bh = (uint32_t)(b >> 32);
+    return mul32x32(al, bl) + ((uint64_t)(al * bh + ah * bl) << 32);
+}
+
+uint64_t __aeabi_llsl(uint64_t v, int n)
+{
+    uint32_t lo = (uint32_t)v, hi = (uint32_t)(v >> 32);
+    if (n >= 32) {
+        hi = lo << (n - 32);
+        lo = 0;
+    } else if (n > 0) {
+        hi = (hi << n) | (lo >> (32 - n));
+        lo <<= n;
+    }
+    return ((uint64_t)hi << 32) | lo;
+}
+
+uint64_t __aeabi_llsr(uint64_t v, int n)
+{
+    uint32_t lo = (uint32_t)v, hi = (uint32_t)(v >> 32);
+    if (n >= 32) {
+        lo = hi >> (n - 32);
+        hi = 0;
+    } else if (n > 0) {
+        lo = (lo >> n) | (hi << (32 - n));
+        hi >>= n;
+    }
+    return ((uint64_t)hi << 32) | lo;
+}
+
+int64_t __aeabi_lasr(int64_t v, int n)
+{
+    uint32_t lo = (uint32_t)v;
+    int32_t hi = (int32_t)(v >> 32);
+    if (n >= 32) {
+        lo = (uint32_t)(hi >> (n - 32 > 31 ? 31 : n - 32));
+        hi = hi < 0 ? -1 : 0;
+    } else if (n > 0) {
+        lo = (lo >> n) | ((uint32_t)hi << (32 - n));
+        hi >>= n;
+    }
+    return (int64_t)(((uint64_t)(uint32_t)hi << 32) | lo);
+}
+
+/* 32-bit division: `n / d` and `n % d` call these. They return quotient in r0, remainder in r1,
+ * which is how a 64-bit return value (low word, high word) is laid out. */
+static uint64_t udivmod32(uint32_t n, uint32_t d)
+{
+    uint32_t q = 0, r = 0;
+    for (int i = 31; i >= 0; i--) {
+        r = (r << 1) | ((n >> i) & 1u);
+        if (r >= d) {
+            r -= d;
+            q |= (uint32_t)1 << i;
+        }
+    }
+    return ((uint64_t)r << 32) | q;
+}
+
+uint32_t __aeabi_uidiv(uint32_t n, uint32_t d)
+{
+    return (uint32_t)udivmod32(n, d);
+}
+
+uint64_t __aeabi_uidivmod(uint32_t n, uint32_t d)
+{
+    return udivmod32(n, d);
+}
+
+static uint64_t idivmod32(int32_t n, int32_t d)
+{
+    uint32_t un = n < 0 ? 0u - (uint32_t)n : (uint32_t)n;
+    uint32_t ud = d < 0 ? 0u - (uint32_t)d : (uint32_t)d;
+    uint64_t both = udivmod32(un, ud);
+    uint32_t q = (uint32_t)both, r = (uint32_t)(both >> 32);
+    if ((n < 0) != (d < 0)) {
+        q = 0u - q;
+    }
+    if (n < 0) {
+        r = 0u - r;
+    }
+    return ((uint64_t)r << 32) | q;
+}
+
+int32_t __aeabi_idiv(int32_t n, int32_t d)
+{
+    return (int32_t)(uint32_t)idivmod32(n, d);
+}
+
+uint64_t __aeabi_idivmod(int32_t n, int32_t d)
+{
+    return idivmod32(n, d);
+}
+
+/* ---- memory routines the compiler may emit calls to ------------------------------------- */
+
+void *memcpy(void *dst, const void *src, size_t n);
+void *memset(void *dst, int c, size_t n);
+void __aeabi_memcpy(void *d, const void *s, size_t n) { memcpy(d, s, n); }
+void __aeabi_memcpy4(void *d, const void *s, size_t n) { memcpy(d, s, n); }
+void __aeabi_memcpy8(void *d, const void *s, size_t n) { memcpy(d, s, n); }
+void __aeabi_memset(void *d, size_t n, int c) { memset(d, c, n); }
+void __aeabi_memset4(void *d, size_t n, int c) { memset(d, c, n); }
+void __aeabi_memset8(void *d, size_t n, int c) { memset(d, c, n); }
+void __aeabi_memclr(void *d, size_t n) { memset(d, 0, n); }
+void __aeabi_memclr4(void *d, size_t n) { memset(d, 0, n); }
+void __aeabi_memclr8(void *d, size_t n) { memset(d, 0, n); }
+
+
+void *memcpy(void *dst, const void *src, size_t n)
+{
+    uint8_t *d = dst;
+    const uint8_t *s = src;
+    while (n-- != 0) {
+        *d++ = *s++;
+    }
+    return dst;
+}
+
+void *memmove(void *dst, const void *src, size_t n)
+{
+    uint8_t *d = dst;
+    const uint8_t *s = src;
+    if (d < s) {
+        while (n-- != 0) {
+            *d++ = *s++;
+        }
+    } else {
+        d += n;
+        s += n;
+        while (n-- != 0) {
+            *--d = *--s;
+        }
+    }
+    return dst;
+}
+
+void *memset(void *dst, int c, size_t n)
+{
+    uint8_t *d = dst;
+    while (n-- != 0) {
+        *d++ = (uint8_t)c;
+    }
+    return dst;
+}
+

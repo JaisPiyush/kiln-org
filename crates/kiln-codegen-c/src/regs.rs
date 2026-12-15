@@ -75,3 +75,29 @@ impl Gen<'_> {
         format!("(({c})(({b} >> {}) & 0x{:x}u))", f.shift, f.mask)
     }
 }
+
+impl Gen<'_> {
+    /// A call to a function of an imported C header: the arguments are lent or converted to the
+    /// parameter types of the C declaration, and the call is plain C.
+    pub(crate) fn c_call(
+        &mut self,
+        e: ExprId,
+        m: usize,
+        f: usize,
+        args: &[Arg],
+        want: bool,
+    ) -> String {
+        let fun = self.ck.cmods[m].functions[f].clone();
+        let mut vals = Vec::new();
+        for (a, p) in args.iter().zip(&fun.params) {
+            if a.borrow {
+                vals.push(self.addr_of(a.value));
+            } else {
+                let to = kiln_check::c_ty(&p.ty);
+                vals.push(self.rv_as(a.value, &to));
+            }
+        }
+        let ret = self.ty_of(e);
+        self.finish_call(&format!("{}({})", fun.name, vals.join(", ")), &ret, want)
+    }
+}

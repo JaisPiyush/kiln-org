@@ -1,0 +1,5 @@
+import c "../../c/mock.h" as mock
+
+fun main() {
+    mock.mock_store(&mock.mock_add(1, 2), 5)  //~ ERROR E0344
+}

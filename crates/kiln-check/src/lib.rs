@@ -8,11 +8,13 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
+mod cimp;
 mod collect;
 mod exprs;
 pub mod hw;
 mod stmts;
 mod ty;
+mod units;
 pub mod v0;
 
 use kiln_diag::{Diagnostic, Span};
@@ -21,6 +23,7 @@ use kiln_syntax::Parsed;
 use kiln_syntax::ast::*;
 use std::collections::BTreeMap;
 
+pub use cimp::c_ty;
 pub use hw::{FieldWrite, Hardware, RegAccess, RegField, RegMethod, RegOp};
 pub use ty::*;
 
@@ -45,6 +48,12 @@ pub struct Checked {
     pub reg_ops: BTreeMap<u32, RegAccess>,
     /// Where each field of a `read()` value sits, by the start offset of the field's name.
     pub reg_fields: BTreeMap<u32, RegField>,
+    /// The C headers, by module index (`Ty::CMod`, `Ty::CFun`).
+    pub cmods: Vec<kiln_cimport::CModule>,
+    /// The value of each C constant used, by the start offset of its name.
+    pub c_consts: BTreeMap<u32, i64>,
+    /// The value of each quantity literal such as `500.ms`, by the start offset of its unit name.
+    pub units: BTreeMap<u32, u32>,
 }
 
 /// Checks a parsed file that imports no hardware. Call only when parsing produced no errors.
@@ -58,6 +67,7 @@ pub fn check_with(parsed: &Parsed, hw: &Hardware) -> Checked {
     diags.extend(v0::check(parsed));
     let mut c = Checker::new(parsed, module);
     c.collect_chips(hw);
+    c.collect_cmods(hw);
     c.collect();
     c.check_items();
     // Literals nothing pinned take their default type.
@@ -80,6 +90,9 @@ pub fn check_with(parsed: &Parsed, hw: &Hardware) -> Checked {
         member_fun: c.member_fun,
         reg_ops: c.reg_ops,
         reg_fields: c.reg_fields,
+        cmods: c.cmods,
+        c_consts: c.c_consts,
+        units: c.units,
     }
 }
 
@@ -156,6 +169,10 @@ pub(crate) struct Checker<'a> {
     pub chip_alias: BTreeMap<String, usize>,
     pub reg_ops: BTreeMap<u32, RegAccess>,
     pub reg_fields: BTreeMap<u32, RegField>,
+    pub cmods: Vec<kiln_cimport::CModule>,
+    pub cmod_alias: BTreeMap<String, usize>,
+    pub units: BTreeMap<u32, u32>,
+    pub c_consts: BTreeMap<u32, i64>,
 }
 
 impl<'a> Checker<'a> {
@@ -184,6 +201,10 @@ impl<'a> Checker<'a> {
             chip_alias: BTreeMap::new(),
             reg_ops: BTreeMap::new(),
             reg_fields: BTreeMap::new(),
+            cmods: Vec::new(),
+            cmod_alias: BTreeMap::new(),
+            c_consts: BTreeMap::new(),
+            units: BTreeMap::new(),
         }
     }
 
@@ -215,6 +236,7 @@ impl<'a> Checker<'a> {
             Ty::IntLit => "an integer".into(),
             Ty::FloatLit => "a float".into(),
             Ty::Null => "null".into(),
+            Ty::Qty(d) => d.name().into(),
             Ty::Array(t, n) => format!("Array<{}, {n}>", self.show(t)),
             Ty::Slice(t, m) => format!(
                 "{}<{}>",
@@ -253,6 +275,9 @@ impl<'a> Checker<'a> {
                     self.chips[*chip].peripherals[*periph].registers[*reg].name
                 )
             }
+            Ty::CMod(m) => format!("a C header (module {m})"),
+            Ty::CFun(m, f) => format!("C function `{}`", self.cmods[*m].functions[*f].name),
+            Ty::COpaque(n) => n.clone(),
             Ty::Unknown | Ty::Err => "an unknown type".into(),
         }
     }

@@ -15,6 +15,12 @@ fn prim_type(name: &str) -> Option<Ty> {
         "isize" => Some(Ty::int(true, 32)),
         "f32" => Some(Ty::Float(32)),
         "f64" => Some(Ty::Float(64)),
+        "Duration" => Some(Ty::Qty(Dim::Time)),
+        "Frequency" => Some(Ty::Qty(Dim::Freq)),
+        "Voltage" => Some(Ty::Qty(Dim::Voltage)),
+        "Current" => Some(Ty::Qty(Dim::Current)),
+        "DataSize" => Some(Ty::Qty(Dim::Size)),
+        "Baud" => Some(Ty::Qty(Dim::Baud)),
         _ => {
             let (signed, rest) = match name.as_bytes().first()? {
                 b'u' => (false, &name[1..]),
