@@ -27,3 +27,4 @@ One file per decision, numbered. The language spec is the source of truth and co
 | [0019](0019-board-layer.md) | The board layer: `board.rp2040.Peripherals`, pins as typestates, one use per pin | Proposed |
 | [0020](0020-rp2040-clock-and-uart.md) | RP2040: crystal clock at start-up, `println` over UART0 | Proposed |
 | [0021](0021-export-to-c.md) | `@export`: a wrapper with the C ABI, slices as pointer and length, `--emit-header` | Proposed |
+| [0022](0022-flashing-without-embedding-probe-rs.md) | Flashing a Pico: boot drive copy, `probe-rs` stays optional (MPL-2.0 blocks embedding) | Proposed |

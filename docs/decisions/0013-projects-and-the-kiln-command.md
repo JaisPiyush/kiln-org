@@ -1,6 +1,6 @@
 # ADR 0013: Projects, `kiln.toml` and the project commands
 
-Status: Proposed
+Status: Proposed (decision 9 superseded by ADR 0022)
 
 ## Problem
 

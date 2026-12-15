@@ -1,6 +1,7 @@
 //! The pieces of the `kiln` command that tests also use: running the compiler on a file, and
 //! building and running the C it produces.
 
+pub mod bootsel;
 pub mod host_test;
 pub mod project;
 pub mod rp2040;

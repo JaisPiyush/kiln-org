@@ -426,31 +426,46 @@ fn project_command(start: &Path, action: Action) -> ExitCode {
     }
 }
 
-/// Flashes and runs on a board through `probe-rs`, which also streams the board's log.
+/// Flashes a Pico. With `probe-rs` installed it flashes over the debug probe and streams the
+/// board's log. Without it, the UF2 goes onto the boot drive if the board is in BOOTSEL mode.
 fn flash_rp2040(built: &project::Built) -> ExitCode {
-    let Some(probe_rs) = toolchain::find_probe_rs() else {
-        eprintln!("kiln run needs `probe-rs` to flash a board, and cannot find it.");
-        eprintln!("  - install it: https://probe.rs/docs/getting-started/installation/");
-        if let Some(u) = &built.uf2 {
-            eprintln!(
-                "  - or flash without a probe: hold BOOTSEL while plugging in the Pico, then copy {} to the RPI-RP2 drive",
-                u.display()
-            );
-        }
+    if let Some(probe_rs) = toolchain::find_probe_rs() {
+        return match std::process::Command::new(probe_rs)
+            .args(["run", "--chip", "RP2040"])
+            .arg(&built.elf)
+            .status()
+        {
+            Ok(s) if s.success() => ExitCode::SUCCESS,
+            Ok(s) => {
+                eprintln!("probe-rs stopped with {s}; is the probe connected and the board powered?");
+                ExitCode::from(3)
+            }
+            Err(e) => {
+                eprintln!("cannot start probe-rs: {e}");
+                ExitCode::from(3)
+            }
+        };
+    }
+    let Some(uf2) = &built.uf2 else {
+        eprintln!("no UF2 image was built, so there is nothing to copy to a board");
         return ExitCode::from(3);
     };
-    match std::process::Command::new(probe_rs)
-        .args(["run", "--chip", "RP2040"])
-        .arg(&built.elf)
-        .status()
-    {
-        Ok(s) if s.success() => ExitCode::SUCCESS,
-        Ok(s) => {
-            eprintln!("probe-rs stopped with {s}; is the probe connected and the board powered?");
-            ExitCode::from(3)
-        }
-        Err(e) => {
-            eprintln!("cannot start probe-rs: {e}");
+    match kiln_cli::bootsel::find_drive() {
+        Some(drive) => match kiln_cli::bootsel::flash(uf2, &drive) {
+            Ok(dest) => {
+                eprintln!("flashed {}; the board restarts by itself", dest.display());
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                ExitCode::from(3)
+            }
+        },
+        None => {
+            eprintln!("no board found. To flash a Pico without a probe:");
+            eprintln!("  - hold BOOTSEL while plugging it in, then run `kiln run` again");
+            eprintln!("  - or copy {} to the RPI-RP2 drive yourself", uf2.display());
+            eprintln!("  - or install `probe-rs` (https://probe.rs) to flash over a debug probe");
             ExitCode::from(3)
         }
     }
