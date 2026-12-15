@@ -23,6 +23,8 @@ extern void kn_print_bytes(const uint8_t *p, uint32_t n);
 extern void kn_print_cstr(const char *s);
 extern void kn_print_nl(void);
 extern uint32_t kn_mock_read(uint32_t addr, uint32_t bits, uint32_t reset);
+extern uint32_t kn_mock_peek(uint32_t addr, uint32_t bits, uint32_t reset);
+extern uint32_t kn_mock_reads(uint32_t addr);
 extern uint32_t kn_mock_writes(uint32_t addr);
 extern uint32_t kn_mock_last_write(uint32_t addr);
 extern void kn_mock_write(uint32_t addr, uint32_t bits, uint32_t value);

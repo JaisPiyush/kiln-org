@@ -54,7 +54,7 @@ fn the_register_log_checks_order_counts_and_reset_values() {
     let ok = run("tests/host/register_log.kn");
     let text = String::from_utf8_lossy(&ok.stdout);
     assert!(ok.status.success(), "{text}");
-    assert!(text.contains("3 passed, 0 failed"), "{text}");
+    assert!(text.contains("5 passed, 0 failed"), "{text}");
     let bad = run("tests/host/wrong_order.kn");
     assert_eq!(bad.status.code(), Some(1));
 }

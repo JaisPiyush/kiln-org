@@ -28,3 +28,21 @@ fun a_register_nobody_wrote_has_its_reset_value() {
     // RESETS.RESET starts with every block in reset (0x01ffffff).
     assert(rp.RESETS.RESET.peek() == 0x01ffffff)
 }
+
+@test
+fun reads_are_counted_and_peeking_is_free() {
+    assert(rp.SIO.CPUID.reads() == 0)
+    val a = rp.SIO.CPUID.read()
+    val b = rp.SIO.CPUID.read()
+    val c = rp.SIO.CPUID.peek()
+    assert(rp.SIO.CPUID.reads() == 2)
+}
+
+@test
+fun modify_reads_once_and_writes_once() {
+    rp.RESETS.RESET.modify(.{ ADC: false })
+    assert(rp.RESETS.RESET.reads() == 1)
+    assert(rp.RESETS.RESET.writes() == 1)
+    // The untouched bits kept their reset value.
+    assert(rp.RESETS.RESET.peek() == 0x01fffffe)
+}

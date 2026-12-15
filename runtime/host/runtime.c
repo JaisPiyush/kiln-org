@@ -70,6 +70,8 @@ __attribute__((noreturn)) void kn_panic_bytes(const uint8_t *p, uint32_t n)
 static struct {
     uint32_t addr;
     uint32_t value;
+    bool written;    /* false: the register still has its reset value */
+    uint32_t reads;  /* how many reads (peek does not count) */
     uint32_t writes; /* how many writes */
     uint32_t last;   /* place of the last write among all writes, from 1 */
 } mock[MOCK_MAX];
@@ -97,22 +99,39 @@ static int find(uint32_t addr, bool create)
     }
     mock[mock_len].addr = addr;
     mock[mock_len].value = 0;
+    mock[mock_len].written = false;
+    mock[mock_len].reads = 0;
     mock[mock_len].writes = 0;
     mock[mock_len].last = 0;
     return (int)mock_len++;
 }
 
 /* A register nobody wrote has its reset value. */
-uint32_t kn_mock_read(uint32_t addr, uint32_t bits, uint32_t reset)
+uint32_t kn_mock_peek(uint32_t addr, uint32_t bits, uint32_t reset)
 {
     int i = find(addr, false);
-    return mask(i < 0 ? reset : mock[i].value, bits);
+    return mask(i < 0 || !mock[i].written ? reset : mock[i].value, bits);
+}
+
+/* What the program's own reads use: like a peek, and counted. */
+uint32_t kn_mock_read(uint32_t addr, uint32_t bits, uint32_t reset)
+{
+    int i = find(addr, true);
+    mock[i].reads++;
+    return mask(mock[i].written ? mock[i].value : reset, bits);
+}
+
+uint32_t kn_mock_reads(uint32_t addr)
+{
+    int i = find(addr, false);
+    return i < 0 ? 0 : mock[i].reads;
 }
 
 void kn_mock_write(uint32_t addr, uint32_t bits, uint32_t value)
 {
     int i = find(addr, true);
     mock[i].value = mask(value, bits);
+    mock[i].written = true;
     mock[i].writes++;
     mock[i].last = ++mock_seq;
 }

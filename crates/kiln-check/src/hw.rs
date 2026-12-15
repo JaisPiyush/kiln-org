@@ -35,6 +35,8 @@ pub enum RegMethod {
     Clear,
     /// The register's whole value as the test model holds it; only `kiln test` can run it.
     Peek,
+    /// How many times the program read the register (`peek` does not count).
+    Reads,
     /// How many times a test wrote the register.
     Writes,
     /// The place of the register's last write among all writes in the test; 0 if none.
@@ -54,6 +56,7 @@ pub struct FieldWrite {
 pub enum RegOp {
     Read,
     Peek,
+    Reads,
     Writes,
     LastWrite,
     /// Writes `base | fields`: `base` is the register's reset value with the given fields cleared.
@@ -94,6 +97,7 @@ pub struct RegField {
 
 fn name_of(m: RegMethod) -> &'static str {
     match m {
+        RegMethod::Reads => "reads",
         RegMethod::Writes => "writes",
         _ => "last_write",
     }
@@ -181,6 +185,7 @@ impl Checker<'_> {
                     "modify" => RegMethod::Modify,
                     "clear" => RegMethod::Clear,
                     "peek" => RegMethod::Peek,
+                    "reads" => RegMethod::Reads,
                     "writes" => RegMethod::Writes,
                     "last_write" => RegMethod::LastWrite,
                     _ => {
@@ -192,7 +197,7 @@ impl Checker<'_> {
                             "E0360",
                             span,
                             msg,
-                            "a register has `read`, `write`, `modify` and `clear`, and `peek`, `writes` and `last_write` in tests",
+                            "a register has `read`, `write`, `modify` and `clear`, and `peek`, `reads`, `writes` and `last_write` in tests",
                         );
                         return Ty::Err;
                     }
@@ -267,17 +272,18 @@ impl Checker<'_> {
             | RegMethod::Modify
             | RegMethod::Clear
             | RegMethod::Peek
+            | RegMethod::Reads
             | RegMethod::Writes
             | RegMethod::LastWrite => {}
         }
         let readable = reg.fields.iter().any(|f| f.access.can_read());
         match m {
-            RegMethod::Writes | RegMethod::LastWrite => {
+            RegMethod::Reads | RegMethod::Writes | RegMethod::LastWrite => {
                 self.no_args(args, span, name_of(m));
-                let op = if m == RegMethod::Writes {
-                    RegOp::Writes
-                } else {
-                    RegOp::LastWrite
+                let op = match m {
+                    RegMethod::Reads => RegOp::Reads,
+                    RegMethod::Writes => RegOp::Writes,
+                    _ => RegOp::LastWrite,
                 };
                 ret(Ty::u32(), self, op)
             }

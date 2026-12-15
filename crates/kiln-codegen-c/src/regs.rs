@@ -41,18 +41,19 @@ impl Gen<'_> {
             }
         };
         match acc.op {
-            RegOp::Peek | RegOp::Writes | RegOp::LastWrite => {
+            RegOp::Peek | RegOp::Reads | RegOp::Writes | RegOp::LastWrite => {
                 if !test && self.opts.sim && matches!(acc.op, RegOp::Peek) {
                     return format!("(uint32_t){place}");
                 }
                 if !test {
                     self.unsupported(
-                        "`peek`, `writes` and `last_write`, which only work under `kiln test` on the host",
+                        "`peek`, `reads`, `writes` and `last_write`, which only work under `kiln test` on the host",
                     );
                     return "0".into();
                 }
                 match acc.op {
-                    RegOp::Peek => format!("kn_mock_read(0x{addr:x}u, {bits}u, 0x{reset:x}u)"),
+                    RegOp::Peek => format!("kn_mock_peek(0x{addr:x}u, {bits}u, 0x{reset:x}u)"),
+                    RegOp::Reads => format!("kn_mock_reads(0x{addr:x}u)"),
                     RegOp::Writes => format!("kn_mock_writes(0x{addr:x}u)"),
                     _ => format!("kn_mock_last_write(0x{addr:x}u)"),
                 }
