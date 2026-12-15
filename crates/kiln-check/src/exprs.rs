@@ -171,7 +171,8 @@ impl Checker<'_> {
                     Ty::TypeVal(Box::new(Ty::ErrorSet(self.item_def[&item])))
                 }
                 SymKind::Const(item) | SymKind::Static(item) => self.item_type(item),
-                SymKind::App(_) | SymKind::Import => Ty::Unknown,
+                SymKind::Import => self.svd_chip(name).map_or(Ty::Unknown, Ty::Chip),
+                SymKind::App(_) => Ty::Unknown,
             };
         }
         if let Some(&f) = self.builtins.get(name) {
@@ -629,6 +630,9 @@ impl Checker<'_> {
     fn check_field(&mut self, base: &Ty, name: &str, span: Span, base_expr: ExprId) -> Ty {
         let _ = base_expr;
         match base {
+            Ty::Chip(_) | Ty::Periph(..) | Ty::Reg(..) | Ty::RegVal { .. } => {
+                self.hw_field(base, name, span)
+            }
             Ty::TypeVal(inner) => match &**inner {
                 Ty::Enum(d) => {
                     if self.enums[*d].variants.iter().any(|v| v == name) {
@@ -731,6 +735,7 @@ impl Checker<'_> {
                 self.check_args(&sig.params, args, span, &format!("`{}`", sig.name));
                 sig.ret
             }
+            Ty::RegFn(c, p, r, m) => self.hw_call(e, c, p, r, m, args),
             Ty::Method(f) => {
                 let sig = self.funs[f].clone();
                 if sig.self_mode != SelfMode::Plain {

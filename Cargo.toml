@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/kiln-diag", "crates/kiln-syntax", "crates/kiln-resolve", "crates/kiln-check", "crates/kiln-codegen-c", "crates/kiln-cli"]
+members = ["crates/kiln-diag", "crates/kiln-syntax", "crates/kiln-resolve", "crates/kiln-svd", "crates/kiln-check", "crates/kiln-codegen-c", "crates/kiln-cli"]
 
 [workspace.package]
 version = "0.1.0"

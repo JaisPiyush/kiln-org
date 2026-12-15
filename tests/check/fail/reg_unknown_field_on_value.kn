@@ -1,0 +1,6 @@
+import svd "../../svd/mock.svd" as chip
+
+fun main() {
+    val c = chip.DEV.CTRL.read()
+    println("{c.NOPE}")  //~ ERROR E0360
+}

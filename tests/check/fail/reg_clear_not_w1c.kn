@@ -1,0 +1,5 @@
+import svd "../../svd/mock.svd" as chip
+
+fun main() {
+    chip.DEV.MIX.clear(.A)  //~ ERROR E0362
+}

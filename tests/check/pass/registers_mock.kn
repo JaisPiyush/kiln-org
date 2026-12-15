@@ -1,0 +1,13 @@
+import svd "../../svd/mock.svd" as chip
+
+fun main() {
+    chip.DEV.CTRL.write(.{ EN: 1, MODE: 3 })
+    chip.DEV.CTRL.modify(.{ COUNT: 200, EN: true })
+    val c = chip.DEV.CTRL.read()
+    val n: u8 = c.COUNT
+    val m: u3 = c.MODE
+    if c.EN && n > 0 && m > 0 {
+        chip.DEV.MIX.clear(.F)
+    }
+    chip.DEV.OUT.write(.{ DATA: 0xFFFF })
+}

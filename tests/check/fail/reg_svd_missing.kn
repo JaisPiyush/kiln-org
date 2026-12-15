@@ -1,0 +1,4 @@
+import svd "../../svd/none.svd" as chip  //~ ERROR E0202
+
+fun main() {
+}

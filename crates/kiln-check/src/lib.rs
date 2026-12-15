@@ -10,6 +10,7 @@
 
 mod collect;
 mod exprs;
+pub mod hw;
 mod stmts;
 mod ty;
 pub mod v0;
@@ -20,6 +21,7 @@ use kiln_syntax::Parsed;
 use kiln_syntax::ast::*;
 use std::collections::BTreeMap;
 
+pub use hw::{FieldWrite, Hardware, RegAccess, RegField, RegMethod, RegOp};
 pub use ty::*;
 
 /// The result of checking one file.
@@ -39,13 +41,23 @@ pub struct Checked {
     pub fun_of_item: BTreeMap<ItemId, usize>,
     /// The signature of each method, by the start offset of its member in the source.
     pub member_fun: BTreeMap<u32, usize>,
+    /// What each register call means, by the call's `ExprId`.
+    pub reg_ops: BTreeMap<u32, RegAccess>,
+    /// Where each field of a `read()` value sits, by the start offset of the field's name.
+    pub reg_fields: BTreeMap<u32, RegField>,
 }
 
-/// Checks a parsed file. Call only when parsing produced no errors.
+/// Checks a parsed file that imports no hardware. Call only when parsing produced no errors.
 pub fn check(parsed: &Parsed) -> Checked {
+    check_with(parsed, &Hardware::default())
+}
+
+/// Checks a parsed file against the SVD files it imports, which the caller has loaded.
+pub fn check_with(parsed: &Parsed, hw: &Hardware) -> Checked {
     let (module, mut diags) = kiln_resolve::resolve(parsed);
     diags.extend(v0::check(parsed));
     let mut c = Checker::new(parsed, module);
+    c.collect_chips(hw);
     c.collect();
     c.check_items();
     // Literals nothing pinned take their default type.
@@ -66,6 +78,8 @@ pub fn check(parsed: &Parsed) -> Checked {
         item_def: c.item_def,
         fun_of_item: c.fun_of_item,
         member_fun: c.member_fun,
+        reg_ops: c.reg_ops,
+        reg_fields: c.reg_fields,
     }
 }
 
@@ -138,6 +152,10 @@ pub(crate) struct Checker<'a> {
     pub open_lits: Vec<OpenLit>,
     pub scopes: Vec<BTreeMap<String, Local>>,
     pub ctx: Vec<FnCtx>,
+    pub chips: Vec<kiln_svd::Device>,
+    pub chip_alias: BTreeMap<String, usize>,
+    pub reg_ops: BTreeMap<u32, RegAccess>,
+    pub reg_fields: BTreeMap<u32, RegField>,
 }
 
 impl<'a> Checker<'a> {
@@ -162,6 +180,10 @@ impl<'a> Checker<'a> {
             open_lits: Vec::new(),
             scopes: Vec::new(),
             ctx: Vec::new(),
+            chips: Vec::new(),
+            chip_alias: BTreeMap::new(),
+            reg_ops: BTreeMap::new(),
+            reg_fields: BTreeMap::new(),
         }
     }
 
@@ -215,6 +237,22 @@ impl<'a> Checker<'a> {
             Ty::Range(t) => format!("a range of {}", self.show(t)),
             Ty::TypeVal(t) => format!("the type {}", self.show(t)),
             Ty::FunItem(f) | Ty::Method(f) => format!("function `{}`", self.funs[*f].name),
+            Ty::Chip(c) => format!("the chip `{}`", self.chips[*c].name),
+            Ty::Periph(c, p) => format!("peripheral `{}`", self.chips[*c].peripherals[*p].name),
+            Ty::Reg(c, p, r) => format!(
+                "register `{}`",
+                self.chips[*c].peripherals[*p].registers[*r].name
+            ),
+            Ty::RegFn(c, p, r, _) => format!(
+                "a method of register `{}`",
+                self.chips[*c].peripherals[*p].registers[*r].name
+            ),
+            Ty::RegVal { chip, periph, reg } => {
+                format!(
+                    "the value of register `{}`",
+                    self.chips[*chip].peripherals[*periph].registers[*reg].name
+                )
+            }
             Ty::Unknown | Ty::Err => "an unknown type".into(),
         }
     }

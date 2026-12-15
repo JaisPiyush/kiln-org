@@ -1,0 +1,5 @@
+import svd "../../svd/mock.svd" as chip
+
+fun main() {
+    chip.DEV.NOPE.read()  //~ ERROR E0360
+}

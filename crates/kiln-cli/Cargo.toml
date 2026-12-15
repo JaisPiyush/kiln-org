@@ -17,6 +17,7 @@ kiln-diag = { path = "../kiln-diag" }
 kiln-syntax = { path = "../kiln-syntax" }
 kiln-check = { path = "../kiln-check" }
 kiln-codegen-c = { path = "../kiln-codegen-c" }
+kiln-svd = { path = "../kiln-svd" }
 
 [lints]
 workspace = true

@@ -19,6 +19,24 @@ fn files(dir: &str) -> Vec<PathBuf> {
     v
 }
 
+/// Loads the SVD files a program imports, relative to the program (the CLI does the same).
+fn hardware(parsed: &kiln_syntax::Parsed, path: &Path) -> kiln_check::Hardware {
+    use kiln_syntax::ast::{ForeignLang, ImportKind};
+    let mut hw = kiln_check::Hardware::default();
+    for imp in &parsed.file.imports {
+        if let ImportKind::Foreign {
+            lang: ForeignLang::Svd,
+            file,
+            ..
+        } = &imp.kind
+            && let Ok(text) = std::fs::read_to_string(path.parent().unwrap().join(file))
+        {
+            hw.svd.insert(file.clone(), kiln_svd::parse(&text).unwrap());
+        }
+    }
+    hw
+}
+
 fn run(path: &Path) -> (SourceFile, Vec<kiln_diag::Diagnostic>) {
     let src = std::fs::read_to_string(path).unwrap().replace("\r\n", "\n");
     let file = SourceFile::new(path.display().to_string(), src.clone());
@@ -29,7 +47,7 @@ fn run(path: &Path) -> (SourceFile, Vec<kiln_diag::Diagnostic>) {
         path.display(),
         parsed.diags
     );
-    let diags = kiln_check::check(&parsed).diags;
+    let diags = kiln_check::check_with(&parsed, &hardware(&parsed, path)).diags;
     (file, diags)
 }
 

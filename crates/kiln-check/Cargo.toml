@@ -8,6 +8,7 @@ license.workspace = true
 kiln-diag = { path = "../kiln-diag" }
 kiln-syntax = { path = "../kiln-syntax" }
 kiln-resolve = { path = "../kiln-resolve" }
+kiln-svd = { path = "../kiln-svd" }
 
 [lints]
 workspace = true

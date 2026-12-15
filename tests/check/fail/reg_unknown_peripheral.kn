@@ -1,0 +1,5 @@
+import svd "../../svd/mock.svd" as chip
+
+fun main() {
+    chip.TIMER.CTRL.read()  //~ ERROR E0360
+}

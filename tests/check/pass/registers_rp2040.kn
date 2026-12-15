@@ -1,0 +1,12 @@
+import svd "../../../chips/rp2040/RP2040.svd" as rp
+
+// The register accesses a blinky needs, checked against the real RP2040 SVD.
+fun main() {
+    rp.RESETS.RESET.modify(.{ IO_BANK0: 0, PADS_BANK0: 0 })
+    val done = rp.RESETS.RESET_DONE.read()
+    if done.IO_BANK0 {
+        rp.IO_BANK0.GPIO25_CTRL.write(.{ FUNCSEL: 5 })
+        rp.SIO.GPIO_OE_SET.write(.{ GPIO_OE_SET: 1 << 25 })
+        rp.SIO.GPIO_OUT_XOR.write(.{ GPIO_OUT_XOR: 1 << 25 })
+    }
+}

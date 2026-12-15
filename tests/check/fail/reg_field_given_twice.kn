@@ -1,0 +1,5 @@
+import svd "../../svd/mock.svd" as chip
+
+fun main() {
+    chip.DEV.CTRL.write(.{ EN: 1, EN: 0 })  //~ ERROR E0364
+}

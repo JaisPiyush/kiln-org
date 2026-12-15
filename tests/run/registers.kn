@@ -1,0 +1,38 @@
+// target: qemu
+// expect-stdout: true 5 10 false
+// expect-stdout: 15 10
+// expect-stdout: 15 3
+// expect-stdout: 3 true
+// expect-stdout: 9 false
+// expect-stdout: 0 true
+import svd "../svd/mock.svd" as chip
+
+fun main() {
+    // `write` starts from the reset value (COUNT = 10); `modify` keeps everything it was not told.
+    chip.DEV.CTRL.write(.{ EN: 1 })
+    chip.DEV.CTRL.modify(.{ MODE: 5 })
+    val c = chip.DEV.CTRL.read()
+    println("{c.EN} {c.MODE} {c.COUNT} {c.LOCKED}")
+
+    // An 8-bit register is accessed with 8-bit loads and stores.
+    chip.DEV.SMALL.write(.{ LOW: 15, HIGH: 10 })
+    val s = chip.DEV.SMALL.read()
+    println("{s.LOW} {s.HIGH}")
+    chip.DEV.SMALL.modify(.{ HIGH: 3 })
+    val s2 = chip.DEV.SMALL.read()
+    println("{s2.LOW} {s2.HIGH}")
+
+    // A write-one-to-clear flag is not written back by `modify`, so it is never cleared by accident.
+    chip.DEV.MIX.write(.{ A: 3, F: 1 })
+    val m = chip.DEV.MIX.read()
+    println("{m.A} {m.F}")
+    chip.DEV.MIX.modify(.{ A: 9 })
+    val m2 = chip.DEV.MIX.read()
+    println("{m2.A} {m2.F}")
+    // `clear` writes a one to the flag and zeros elsewhere (a plain RAM cell just stores it).
+    chip.DEV.MIX.clear(.F)
+    val m3 = chip.DEV.MIX.read()
+    println("{m3.A} {m3.F}")
+
+    chip.DEV.OUT.write(.{ DATA: 0xBEEF })
+}

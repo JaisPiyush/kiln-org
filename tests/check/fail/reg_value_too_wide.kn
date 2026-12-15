@@ -1,0 +1,5 @@
+import svd "../../svd/mock.svd" as chip
+
+fun main() {
+    chip.DEV.CTRL.write(.{ MODE: 9 })  //~ ERROR E0304
+}

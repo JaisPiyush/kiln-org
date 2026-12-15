@@ -6,7 +6,7 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 | --- | --- |
 | E0001–E0005 | Lexer: strings, numbers, characters, comments |
 | E0100–E0105 | Parser: syntax and limits |
-| E0201 | Names: duplicate definitions |
+| E0201–E0202 | Names: duplicate definitions, an SVD file that cannot be loaded |
 | E0250 | Features the v0 compiler does not implement yet |
 | E0260–E0261 | The C backend: forms it cannot generate yet, a missing or wrong `main` |
 | E0301–E0317 | Type checking: types, calls, operators, control flow, errors and optionals |
@@ -14,6 +14,7 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 | E0330–E0331 | Parameter conventions (`inout`) |
 | E0340–E0345 | Mutability |
 | E0350–E0351 | Indexing and struct literals |
+| E0360–E0364 | Registers from `import svd` |
 
 ## All codes
 
@@ -29,6 +30,7 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 - [E0104](E0104.md): `&` outside a call
 - [E0105](E0105.md): Import after a declaration
 - [E0201](E0201.md): Defined twice
+- [E0202](E0202.md): The SVD file could not be loaded
 - [E0250](E0250.md): Not supported in v0
 - [E0260](E0260.md): Not supported by the C backend yet
 - [E0261](E0261.md): Missing or wrong `main`
@@ -61,3 +63,7 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 - [E0345](E0345.md): Cannot write through a read-only `Slice`
 - [E0350](E0350.md): Bad index or slice
 - [E0351](E0351.md): Wrong fields in a struct literal
+- [E0360](E0360.md): No such peripheral, register, field or method
+- [E0361](E0361.md): A register or field cannot be read
+- [E0362](E0362.md): A field cannot be written this way
+- [E0364](E0364.md): A register method got the wrong kind of argument

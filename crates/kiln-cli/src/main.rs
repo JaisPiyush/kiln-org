@@ -52,7 +52,7 @@ fn parse_command(args: &[String], check: bool) -> ExitCode {
         let parsed = kiln_syntax::parse(&file.text);
         let mut diags = parsed.diags.clone();
         if check && diags.is_empty() {
-            diags = kiln_check::check(&parsed).diags;
+            diags = kiln_check::check_with(&parsed, &kiln_cli::load_hardware(&parsed, path)).diags;
         }
         for d in &diags {
             eprint!("{}", render(d, &file));

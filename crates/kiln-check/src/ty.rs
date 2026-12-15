@@ -44,6 +44,17 @@ pub enum Ty {
     FunItem(usize),
     /// A method with its receiver already attached; it can only be called.
     Method(usize),
+    /// An `import svd` alias, a peripheral, a register and its methods, and the value `read()`
+    /// returns, all as indexes into the loaded chips (see `hw.rs`).
+    Chip(usize),
+    Periph(usize, usize),
+    Reg(usize, usize, usize),
+    RegFn(usize, usize, usize, crate::hw::RegMethod),
+    RegVal {
+        chip: usize,
+        periph: usize,
+        reg: usize,
+    },
     /// Something from a feature that is not implemented yet (imports, units). It matches anything.
     Unknown,
     /// Something that already produced an error; it matches anything so errors do not cascade.

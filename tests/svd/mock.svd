@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A made-up chip for tests. Its one peripheral sits in RAM, so a program running under QEMU
+     can read back what it wrote. Not a real device. -->
+<device schemaVersion="1.1">
+  <name>MOCK</name>
+  <version>1</version>
+  <description>Test chip</description>
+  <width>32</width>
+  <size>32</size>
+  <access>read-write</access>
+  <resetValue>0</resetValue>
+  <resetMask>0xffffffff</resetMask>
+  <addressUnitBits>8</addressUnitBits>
+  <peripherals>
+    <peripheral>
+      <name>DEV</name>
+      <baseAddress>0x20002000</baseAddress>
+      <registers>
+        <register>
+          <name>CTRL</name>
+          <addressOffset>0x0</addressOffset>
+          <resetValue>0x0A00</resetValue>
+          <fields>
+            <field><name>EN</name><bitRange>[0:0]</bitRange></field>
+            <field><name>MODE</name><bitRange>[3:1]</bitRange></field>
+            <field><name>COUNT</name><bitRange>[15:8]</bitRange></field>
+            <field><name>LOCKED</name><bitRange>[31:31]</bitRange><access>read-only</access></field>
+          </fields>
+        </register>
+        <register>
+          <name>OUT</name>
+          <addressOffset>0x4</addressOffset>
+          <fields>
+            <field><name>DATA</name><bitRange>[15:0]</bitRange><access>write-only</access></field>
+          </fields>
+        </register>
+        <register>
+          <name>MIX</name>
+          <addressOffset>0x8</addressOffset>
+          <fields>
+            <field><name>A</name><bitRange>[3:0]</bitRange></field>
+            <field><name>F</name><bitRange>[4:4]</bitRange><modifiedWriteValues>oneToClear</modifiedWriteValues></field>
+          </fields>
+        </register>
+        <register>
+          <name>SMALL</name>
+          <addressOffset>0xC</addressOffset>
+          <size>8</size>
+          <fields>
+            <field><name>LOW</name><bitRange>[3:0]</bitRange></field>
+            <field><name>HIGH</name><bitRange>[7:4]</bitRange></field>
+          </fields>
+        </register>
+      </registers>
+    </peripheral>
+  </peripherals>
+</device>

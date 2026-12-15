@@ -14,6 +14,7 @@
 mod exprs;
 mod fmt;
 mod ints;
+mod regs;
 mod stmts;
 mod types;
 

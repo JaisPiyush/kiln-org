@@ -365,6 +365,11 @@ impl Gen<'_> {
                 hi,
                 inclusive,
             } => self.slice_expr(*base, *lo, *hi, *inclusive, &ty),
+            ExprKind::Field { base, name, .. }
+                if matches!(self.ty_of(*base), Ty::RegVal { .. }) =>
+            {
+                self.reg_field_value(*base, name.span.start)
+            }
             ExprKind::Field { base, name, .. } => self.field_value(*base, &name.name),
             ExprKind::OptField { base, name } => self.opt_field(*base, &name.name, &ty),
             ExprKind::Range { .. } => {
@@ -921,6 +926,7 @@ impl Gen<'_> {
                 let vals = self.gather_args(&sig.params, &defaults, args);
                 self.finish_call(&format!("{name}({})", vals.join(", ")), &ret, want)
             }
+            Ty::RegFn(..) => self.reg_call(e, args, want),
             Ty::Method(f) => {
                 let Some(name) = self.fun_names.get(&f).cloned() else {
                     self.unsupported("this method");

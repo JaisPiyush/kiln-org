@@ -1,0 +1,5 @@
+import svd "../../svd/mock.svd" as chip
+
+fun main() {
+    chip.DEV.CTRL.write(.{ NOPE: 1 })  //~ ERROR E0360
+}
