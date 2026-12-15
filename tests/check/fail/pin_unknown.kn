@@ -1,0 +1,7 @@
+import board.rp2040.Peripherals
+
+app Demo {
+    task main(p: Peripherals) {
+        val a = p.GP30   //~ ERROR E0394
+    }
+}

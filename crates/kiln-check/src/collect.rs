@@ -416,6 +416,9 @@ impl Checker<'_> {
             return Ty::Err;
         }
         let name = first.name.as_str();
+        if generics.is_empty() && self.board_names.contains(name) {
+            return Ty::Peripherals;
+        }
         if generics.is_empty()
             && let Some(t) = prim_type(name)
         {

@@ -30,7 +30,7 @@ impl Checker<'_> {
         ty
     }
 
-    fn span_of(&self, e: ExprId) -> Span {
+    pub(crate) fn span_of(&self, e: ExprId) -> Span {
         self.ast.expr(e).span
     }
 
@@ -165,6 +165,9 @@ impl Checker<'_> {
                     Ty::TypeVal(Box::new(Ty::ErrorSet(self.item_def[&item])))
                 }
                 SymKind::Const(item) | SymKind::Static(item) => self.item_type(item),
+                SymKind::Import if self.board_names.contains(name) => {
+                    Ty::TypeVal(Box::new(Ty::Peripherals))
+                }
                 SymKind::Import => self
                     .svd_chip(name)
                     .map(Ty::Chip)
@@ -631,8 +634,11 @@ impl Checker<'_> {
             Ty::Chip(_) | Ty::Periph(..) | Ty::Reg(..) | Ty::RegVal { .. } => {
                 self.hw_field(base, name, span)
             }
+            Ty::Peripherals => self.board_field(name, span),
+            Ty::Pin(n, mode) => self.pin_member(*n, *mode, name, span),
             Ty::CMod(m) => self.c_member(*m, name, span),
             Ty::TypeVal(inner) => match &**inner {
+                Ty::Peripherals if name == "take" => Ty::TakeFn,
                 Ty::Enum(d) => {
                     if self.enums[*d].variants.iter().any(|v| v == name) {
                         Ty::Enum(*d)
@@ -742,6 +748,18 @@ impl Checker<'_> {
                 sig.ret
             }
             Ty::RegFn(c, p, r, m) => self.hw_call(e, c, p, r, m, args),
+            Ty::PinFn(n, mode, m) => self.pin_call(e, n, mode, m, args),
+            Ty::TakeFn => {
+                if !self.in_test {
+                    self.err_help(
+                        "E0396",
+                        span,
+                        "`Peripherals.take()` only works inside a `@test` function",
+                        "a program receives its peripherals as the parameter of `task main`",
+                    );
+                }
+                Ty::Peripherals
+            }
             Ty::CFun(m, f) => self.c_call(e, m, f, args),
             Ty::Method(f) => {
                 let sig = self.funs[f].clone();

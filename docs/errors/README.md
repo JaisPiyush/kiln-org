@@ -20,6 +20,8 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 | E0390 | `embed` |
 | E0391 | `every` blocks |
 | E0392 | `@test` functions |
+| E0394–E0396 | The board layer: pins and `Peripherals` |
+| E0412 | A pin used twice |
 
 ## All codes
 
@@ -81,3 +83,7 @@ Every error and warning has a stable code. `kiln explain E0302` prints the page 
 - [E0390](E0390.md): `embed` cannot read the file
 - [E0391](E0391.md): This `every` block cannot be scheduled
 - [E0392](E0392.md): A `@test` function has the wrong shape
+- [E0394](E0394.md): There is no such board, pin or pin method
+- [E0395](E0395.md): A pin method does not fit the pin's mode
+- [E0396](E0396.md): `Peripherals.take()` outside a test
+- [E0412](E0412.md): A pin is already used

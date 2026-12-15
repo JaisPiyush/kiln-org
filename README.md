@@ -27,27 +27,17 @@ Copy the `.uf2` file to the Pico while holding BOOTSEL, or run `kiln run` with a
 `src/main.kn` is the whole program:
 
 ```kotlin
-import svd "../chips/rp2040/RP2040.svd" as rp
-
-fun led_init() {
-    rp.IO_BANK0.GPIO25_CTRL.write(.{ FUNCSEL: 5 })
-    rp.SIO.GPIO_OE_SET.write(.{ GPIO_OE_SET: 1 << 25 })
-}
+import board.rp2040.Peripherals
 
 app Blinky {
-    task main() {
-        // …release the pin blocks from reset, then:
-        led_init()
-        every 500.ms { rp.SIO.GPIO_OUT_XOR.write(.{ GPIO_OUT_XOR: 1 << 25 }) }
+    task main(p: Peripherals) {
+        var led = p.GP25.into_output()      // GP25 can no longer be used as anything else
+        every 500.ms { led.toggle() }        // core sleeps between ticks
     }
 }
-
-@test
-fun led_init_makes_gpio25_an_output() {
-    led_init()
-    assert(rp.SIO.GPIO_OE_SET.peek() == 1 << 25)
-}
 ```
+
+The template has two `@test` functions below it that check the pin set-up on your computer.
 
 ## What works
 
@@ -58,12 +48,13 @@ fun led_init_makes_gpio25_an_output() {
 | `comptime` | tables built while compiling (a CRC table is a `static const` in flash) and `embed("file")` (ADR 0016) |
 | Hardware | `import svd` gives typed registers: `read()`, `write`, `modify`, `clear`, one volatile access each (ADR 0011) |
 | C | `import c "header.h" as lib` calls C functions and uses integer constants (ADR 0012) |
+| Board | `board.rp2040.Peripherals`, pins whose type is their mode, one use per pin (ADR 0019) |
 | Events | `app`, one `main` task, `every` blocks run from a 1 ms timer with the core asleep between ticks (ADR 0017) |
 | Tools | `kiln new`, `build`, `run`, `check`, `fmt`, `test`, `explain E0xxx` (ADR 0013, 0014, 0018) |
 
 ## What does not work yet
 
-`board.*` modules and pin typestates (so the eight-line blinky of the design doc), `on` and `after` blocks, several tasks and priorities, generics, interfaces, floats in generated code, `kiln test --sim` and `--board`, release builds, `println` on the RP2040. Timing on the RP2040 is approximate because the chip runs on its ring oscillator. Every error has a page: `kiln explain E0302`.
+`board.kn` files, `into_alt`, boards other than the Pico, `on` and `after` blocks, several tasks and priorities, generics, interfaces, floats in generated code, `kiln test --sim` and `--board`, release builds, `println` on the RP2040. Timing on the RP2040 is approximate because the chip runs on its ring oscillator. Every error has a page: `kiln explain E0302`.
 
 ## Developing
 

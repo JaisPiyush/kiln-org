@@ -60,12 +60,49 @@ pub enum Ty {
     CFun(usize, usize),
     /// A C struct or union known by name only, as in `Ptr<struct foo>`.
     COpaque(String),
+    /// `board.rp2040.Peripherals`: the pins of the chip, handed to `task main`.
+    Peripherals,
+    /// `Peripherals.take()`, which only tests may call.
+    TakeFn,
+    /// A pin and what it is set up as, such as `GP25` as an output.
+    Pin(u8, PinMode),
+    /// A method of a pin, with the pin attached.
+    PinFn(u8, PinMode, PinMethod),
     /// A dimensioned quantity such as `500.ms`: a `u32` at run time, in the dimension's base unit.
     Qty(Dim),
     /// Something from a feature that is not implemented yet. It matches anything.
     Unknown,
     /// Something that already produced an error; it matches anything so errors do not cascade.
     Err,
+}
+
+/// What a pin is set up as; changing it uses up the old value (ADR 0019).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum PinMode {
+    Free,
+    Output,
+    Input,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum PinMethod {
+    IntoOutput,
+    IntoInput,
+    Toggle,
+    SetHigh,
+    SetLow,
+    IsHigh,
+    IsLow,
+}
+
+impl PinMode {
+    pub fn name(self) -> &'static str {
+        match self {
+            PinMode::Free => "unconfigured",
+            PinMode::Output => "an output",
+            PinMode::Input => "an input",
+        }
+    }
 }
 
 /// What a quantity measures. At run time each is a `u32` counting the base unit in brackets.

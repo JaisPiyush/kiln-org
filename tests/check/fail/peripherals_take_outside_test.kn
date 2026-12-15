@@ -1,0 +1,5 @@
+import board.rp2040.Peripherals
+
+fun f() {
+    val p = Peripherals.take()   //~ ERROR E0396
+}

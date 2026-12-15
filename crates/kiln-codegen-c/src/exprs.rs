@@ -528,6 +528,11 @@ impl Gen<'_> {
     fn field_value(&mut self, base: ExprId, name: &str) -> String {
         let tb = self.ty_of(base);
         match &tb {
+            // `p.GP25` is the pin's number; the pin's mode lives only in its type.
+            Ty::Peripherals => {
+                let n = name.trim_start_matches("GP");
+                format!("((uint8_t){n}u)")
+            }
             Ty::TypeVal(inner) => match &**inner {
                 Ty::Enum(_) => self.enum_value(inner, name),
                 Ty::ErrorSet(_) => format!("KN_ERR_{name}"),
@@ -944,6 +949,8 @@ impl Gen<'_> {
                 self.finish_call(&format!("{name}({})", vals.join(", ")), &ret, want)
             }
             Ty::RegFn(..) => self.reg_call(e, args, want),
+            Ty::PinFn(..) => self.pin_call(e, callee, want),
+            Ty::TakeFn => "((uint8_t)0u)".into(),
             Ty::CFun(m, f) => self.c_call(e, m, f, args, want),
             Ty::Method(f) => {
                 let Some(name) = self.fun_names.get(&f).cloned() else {

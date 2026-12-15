@@ -24,3 +24,4 @@ One file per decision, numbered. The language spec is the source of truth and co
 | [0016](0016-comptime-evaluation.md) | Compile-time evaluation: a new `kiln-comptime` stage, tables as `static const` | Proposed |
 | [0017](0017-every-blocks.md) | `app`, `task` and `every` in v0: SysTick, a scheduler loop, WFI | Proposed |
 | [0018](0018-kiln-test-on-the-host.md) | `kiln test`: `@test` functions, a native build, a register model, one process per test | Proposed |
+| [0019](0019-board-layer.md) | The board layer: `board.rp2040.Peripherals`, pins as typestates, one use per pin | Proposed |

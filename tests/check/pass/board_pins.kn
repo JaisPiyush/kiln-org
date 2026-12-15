@@ -1,0 +1,14 @@
+import board.rp2040.Peripherals
+
+app Demo {
+    task main(p: Peripherals) {
+        var led = p.GP25.into_output()
+        val button = p.GP3.into_input()
+        led.set_high()
+        led.set_low()
+        led.toggle()
+        val down = button.is_low()
+        val up = button.is_high()
+        val again = led.into_input()
+    }
+}

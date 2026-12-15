@@ -11,6 +11,7 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
+mod board;
 mod comptime;
 mod events;
 mod exprs;
@@ -402,7 +403,10 @@ impl<'a> Gen<'a> {
                     Ty::ErrorUnion { ok, .. } => **ok == Ty::Void,
                     _ => false,
                 };
-                if !sig.params.is_empty() || !ok_ret {
+                let board_task = self.task_decls.contains_key(&fid)
+                    && sig.params.len() == 1
+                    && sig.params[0].ty == Ty::Peripherals;
+                if (!sig.params.is_empty() && !board_task) || !ok_ret {
                     if let Some(d) = self.fun_decls.get(&fid) {
                         self.span = d.name.span;
                     }
@@ -439,9 +443,12 @@ impl<'a> Gen<'a> {
                         let Some(&fid) = self.ck.fun_of_item.get(id) else {
                             continue;
                         };
-                        if !t.params.is_empty() {
+                        let sig = &self.ck.funs[fid];
+                        if sig.params.len() > 1
+                            || sig.params.iter().any(|p| p.ty != Ty::Peripherals)
+                        {
                             self.span = t.name.span;
-                            self.unsupported("task parameters (the board's peripherals)");
+                            self.unsupported("task parameters other than `Peripherals`");
                             continue;
                         }
                         self.fun_names
@@ -780,12 +787,18 @@ impl<'a> Gen<'a> {
         if !self.init_body.is_empty() {
             text.push_str("    kn_init_globals();\n");
         }
+        // A task that takes `Peripherals` gets a value with nothing in it.
+        let arg = if self.ck.funs[fid].params.is_empty() {
+            ""
+        } else {
+            "0"
+        };
         if ret == Ty::Void {
-            text.push_str(&format!("    {name}();\n    return 0;\n"));
+            text.push_str(&format!("    {name}({arg});\n    return 0;\n"));
         } else {
             let c = self.ctype(&ret);
             text.push_str(&format!(
-                "    {c} r = {name}();\n    if (r.err != 0) {{\n        kn_print_cstr(\"error: \");\n        kn_print_cstr(kn_err_name(r.err));\n        kn_print_nl();\n        return 1;\n    }}\n    return 0;\n"
+                "    {c} r = {name}({arg});\n    if (r.err != 0) {{\n        kn_print_cstr(\"error: \");\n        kn_print_cstr(kn_err_name(r.err));\n        kn_print_nl();\n        return 1;\n    }}\n    return 0;\n"
             ));
         }
         text.push_str("}\n");

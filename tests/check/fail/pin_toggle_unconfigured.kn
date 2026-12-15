@@ -1,0 +1,8 @@
+import board.rp2040.Peripherals
+
+app Demo {
+    task main(p: Peripherals) {
+        val a = p.GP2
+        a.toggle()   //~ ERROR E0395
+    }
+}

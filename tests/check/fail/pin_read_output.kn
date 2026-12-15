@@ -1,0 +1,8 @@
+import board.rp2040.Peripherals
+
+app Demo {
+    task main(p: Peripherals) {
+        val a = p.GP2.into_output()
+        val high = a.is_high()   //~ ERROR E0395
+    }
+}

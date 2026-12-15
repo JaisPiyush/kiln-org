@@ -8,6 +8,7 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
+mod board;
 mod cimp;
 mod collect;
 mod embed;
@@ -22,7 +23,7 @@ use kiln_diag::{Diagnostic, Span};
 use kiln_resolve::{Module, SymKind};
 use kiln_syntax::Parsed;
 use kiln_syntax::ast::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub use cimp::c_ty;
 pub use hw::{FieldWrite, Hardware, RegAccess, RegField, RegMethod, RegOp};
@@ -57,6 +58,8 @@ pub struct Checked {
     pub units: BTreeMap<u32, u32>,
     /// The bytes of each file `embed` reads, by the path as written.
     pub embeds: BTreeMap<String, Vec<u8>>,
+    /// What each pin method call does, by the call's `ExprId`: the method and the receiver's pin.
+    pub pin_ops: BTreeMap<u32, (u8, PinMethod)>,
 }
 
 /// Checks a parsed file that imports no hardware. Call only when parsing produced no errors.
@@ -71,6 +74,7 @@ pub fn check_with(parsed: &Parsed, hw: &Hardware) -> Checked {
     let mut c = Checker::new(parsed, module);
     c.embeds = hw.embeds.clone();
     c.embed_errors = hw.embed_errors.clone();
+    c.collect_board();
     c.collect_chips(hw);
     c.collect_cmods(hw);
     c.collect();
@@ -99,6 +103,7 @@ pub fn check_with(parsed: &Parsed, hw: &Hardware) -> Checked {
         c_consts: c.c_consts,
         units: c.units,
         embeds: c.embeds,
+        pin_ops: c.pin_ops,
     }
 }
 
@@ -175,6 +180,13 @@ pub(crate) struct Checker<'a> {
     pub chip_alias: BTreeMap<String, usize>,
     pub embeds: BTreeMap<String, Vec<u8>>,
     pub embed_errors: BTreeMap<String, String>,
+    pub pin_ops: BTreeMap<u32, (u8, PinMethod)>,
+    /// Names that mean `board.rp2040.Peripherals` in this file.
+    pub board_names: BTreeSet<String>,
+    /// Pins already taken in the function being checked, and where.
+    pub pin_uses: BTreeMap<u8, Span>,
+    /// True while checking a `@test` function.
+    pub in_test: bool,
     pub reg_ops: BTreeMap<u32, RegAccess>,
     pub reg_fields: BTreeMap<u32, RegField>,
     pub cmods: Vec<kiln_cimport::CModule>,
@@ -209,6 +221,10 @@ impl<'a> Checker<'a> {
             chip_alias: BTreeMap::new(),
             embeds: BTreeMap::new(),
             embed_errors: BTreeMap::new(),
+            pin_ops: BTreeMap::new(),
+            board_names: BTreeSet::new(),
+            pin_uses: BTreeMap::new(),
+            in_test: false,
             reg_ops: BTreeMap::new(),
             reg_fields: BTreeMap::new(),
             cmods: Vec::new(),
@@ -246,6 +262,10 @@ impl<'a> Checker<'a> {
             Ty::IntLit => "an integer".into(),
             Ty::FloatLit => "a float".into(),
             Ty::Null => "null".into(),
+            Ty::Peripherals => "Peripherals".into(),
+            Ty::TakeFn => "`Peripherals.take`".into(),
+            Ty::Pin(n, m) => format!("the pin GP{n}, {}", m.name()),
+            Ty::PinFn(n, ..) => format!("a method of the pin GP{n}"),
             Ty::Qty(d) => d.name().into(),
             Ty::Array(t, n) => format!("Array<{}, {n}>", self.show(t)),
             Ty::Slice(t, m) => format!(

@@ -43,7 +43,12 @@ impl Checker<'_> {
                             "a test passes when it ends and fails when an `assert` or a panic stops it",
                         );
                     }
+                    self.in_test = item
+                        .decorators
+                        .iter()
+                        .any(|d| d.path.len() == 1 && d.path[0].name == "test");
                     self.check_fun(fid, f);
+                    self.in_test = false;
                 }
             }
             ItemKind::Struct(s) => {
@@ -151,6 +156,7 @@ impl Checker<'_> {
 
     /// Checks one function, method or task body against its signature.
     fn check_body(&mut self, name_span: Span, sig: &FunSig, params: &[Param], body: &Block) {
+        self.pin_uses.clear();
         self.push_scope();
         self.ctx.push(FnCtx {
             kind: CtxKind::Fun,
