@@ -3,8 +3,9 @@
  * Startup and the output and panic hooks the generated C expects. The arithmetic and memory
  * routines are in runtime/common/support.c. Freestanding: no libc.
  *
- * Output is not wired up yet: `println` compiles and does nothing until the RTT and UART work
- * arrives with the `kiln` tool. A panic stops the core.
+ * The system clock runs from the Pico's 12 MHz crystal. `println` and panic messages go out of
+ * UART0 (GP0) at 115200 baud, which is what a Pico probe's serial port listens to. None of this
+ * has run on a board yet; it follows the RP2040 datasheet and the SVD addresses.
  */
 #include <stdbool.h>
 #include <stddef.h>
@@ -12,17 +13,84 @@
 
 extern int kn_program_main(void);
 
-/* ---- output (no-ops for now) ------------------------------------------------------------ */
+/* ---- clocks ----------------------------------------------------------------------------- */
 
-void kn_print_bytes(const uint8_t *p, uint32_t n) { (void)p; (void)n; }
-void kn_print_cstr(const char *s) { (void)s; }
-void kn_print_nl(void) {}
-void kn_print_u64(uint64_t v, uint32_t base, uint32_t width, char fill, bool upper)
+#define REG(a) (*(volatile uint32_t *)(uintptr_t)(a))
+
+/* The Pico's 12 MHz crystal drives the system clock directly, so timing is exact. Without this
+ * the chip runs on its ring oscillator, which is about 6.5 MHz and not accurate. The PLL is left
+ * off: 12 MHz is slow but needs no tuning, and a clock solver is future work. */
+#define XOSC_CTRL 0x40024000u
+#define XOSC_STATUS 0x40024004u
+#define XOSC_STARTUP 0x4002400cu
+#define CLK_REF_CTRL 0x40008030u
+#define CLK_REF_SELECTED 0x40008038u
+#define CLK_SYS_CTRL 0x4000803cu
+#define CLK_SYS_SELECTED 0x40008044u
+#define CLK_PERI_CTRL 0x40008048u
+
+static void clocks_init(void)
 {
-    (void)v; (void)base; (void)width; (void)fill; (void)upper;
+    REG(XOSC_CTRL) = 0xAA0u;   /* frequency range 1 to 15 MHz */
+    REG(XOSC_STARTUP) = 47u;   /* about 1 ms at 12 MHz, in units of 256 cycles */
+    REG(XOSC_CTRL) |= 0xFAB000u; /* enable */
+    while ((REG(XOSC_STATUS) & 0x80000000u) == 0) {
+    }
+    REG(CLK_REF_CTRL) = 2u; /* source: the crystal */
+    while (REG(CLK_REF_SELECTED) != 4u) {
+    }
+    REG(CLK_SYS_CTRL) = 0u; /* source: clk_ref */
+    while (REG(CLK_SYS_SELECTED) != 1u) {
+    }
+    REG(CLK_PERI_CTRL) = 1u << 11; /* the UART's clock, from clk_sys */
 }
-void kn_print_i64(int64_t v, uint32_t width, char fill) { (void)v; (void)width; (void)fill; }
-void kn_print_bool(bool b) { (void)b; }
+
+/* ---- output: UART0 on GP0 (TX) and GP1 (RX), 115200 baud 8N1 ---------------------------- */
+
+#define RESETS_RESET 0x4000c000u
+#define RESETS_DONE 0x4000c008u
+#define IO_GPIO0_CTRL 0x40014004u
+#define IO_GPIO1_CTRL 0x4001400cu
+#define UART0 0x40034000u
+
+static bool uart_ready;
+
+static void uart_init(void)
+{
+    /* Take UART0 (bit 22), IO_BANK0 (5) and PADS_BANK0 (8) out of reset. */
+    const uint32_t blocks = (1u << 22) | (1u << 5) | (1u << 8);
+    REG(RESETS_RESET) &= ~blocks;
+    while ((REG(RESETS_DONE) & blocks) != blocks) {
+    }
+    REG(IO_GPIO0_CTRL) = 2u; /* function 2: UART */
+    REG(IO_GPIO1_CTRL) = 2u;
+    REG(UART0 + 0x24u) = 6u;    /* integer baud divisor: 12 MHz / (16 * 115200) = 6.51 */
+    REG(UART0 + 0x28u) = 33u;   /* fractional part: 0.51 * 64, rounded */
+    REG(UART0 + 0x2cu) = 0x70u; /* 8 data bits, FIFOs on */
+    REG(UART0 + 0x30u) = 0x301u; /* enable the UART and its transmitter and receiver */
+    uart_ready = true;
+}
+
+void kn_putc(char c)
+{
+    if (!uart_ready) {
+        uart_init();
+    }
+    if (c == '\n') {
+        kn_putc('\r');
+    }
+    while ((REG(UART0 + 0x18u) & (1u << 5)) != 0) { /* transmit FIFO full */
+    }
+    REG(UART0) = (uint32_t)(uint8_t)c;
+}
+
+void kn_flush(void)
+{
+    if (uart_ready) {
+        while ((REG(UART0 + 0x18u) & (1u << 3)) != 0) { /* still sending */
+        }
+    }
+}
 
 /* ---- panic ------------------------------------------------------------------------------ */
 
@@ -33,16 +101,25 @@ __attribute__((noreturn)) static void stop(void)
     }
 }
 
+extern void kn_print_cstr(const char *s);
+extern void kn_print_bytes(const uint8_t *p, uint32_t n);
+extern void kn_print_nl(void);
+
 __attribute__((noreturn)) void kn_panic(const char *msg)
 {
-    (void)msg;
+    kn_print_cstr("panic: ");
+    kn_print_cstr(msg);
+    kn_print_nl();
+    kn_flush();
     stop();
 }
 
 __attribute__((noreturn)) void kn_panic_bytes(const uint8_t *p, uint32_t n)
 {
-    (void)p;
-    (void)n;
+    kn_print_cstr("panic: ");
+    kn_print_bytes(p, n);
+    kn_print_nl();
+    kn_flush();
     stop();
 }
 
@@ -59,6 +136,7 @@ __attribute__((noreturn)) void kn_reset(void)
     for (uint32_t *dst = &__bss_start; dst < &__bss_end;) {
         *dst++ = 0;
     }
+    clocks_init();
     (void)kn_program_main();
     stop();
 }
@@ -68,9 +146,7 @@ __attribute__((noreturn)) static void fault(void)
     stop();
 }
 
-/* The RP2040 runs from its ring oscillator (about 6.5 MHz, not exact) until a program sets up the
- * PLL, so `every` intervals are approximate for now. */
-#define KN_CPU_HZ 6500000u
+#define KN_CPU_HZ 12000000u /* see clocks_init */
 
 /* ---- timer: SysTick counts milliseconds; `every` blocks sleep with WFI between ticks ------ */
 

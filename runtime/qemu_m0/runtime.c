@@ -51,83 +51,9 @@ void kn_putc(char c)
     }
 }
 
-void kn_print_bytes(const uint8_t *p, uint32_t n)
-{
-    for (uint32_t i = 0; i < n; i++) {
-        kn_putc((char)p[i]);
-    }
-}
-
-void kn_print_cstr(const char *s)
-{
-    while (*s != '\0') {
-        kn_putc(*s++);
-    }
-}
-
-void kn_print_nl(void)
-{
-    kn_putc('\n');
-}
-
-static void pad(uint32_t used, uint32_t width, char fill)
-{
-    for (; used < width; used++) {
-        kn_putc(fill);
-    }
-}
-
-void kn_print_u64(uint64_t v, uint32_t base, uint32_t width, char fill, bool upper)
-{
-    char digits[64];
-    uint32_t n = 0;
-    const char *table = upper ? "0123456789ABCDEF" : "0123456789abcdef";
-    do {
-        uint64_t rem;
-        v = kn_udivmod64(v, base, &rem);
-        digits[n++] = table[(uint32_t)rem];
-    } while (v != 0);
-    pad(n, width, fill);
-    while (n != 0) {
-        kn_putc(digits[--n]);
-    }
-}
-
-void kn_print_i64(int64_t v, uint32_t width, char fill)
-{
-    uint64_t mag = (uint64_t)v;
-    uint32_t sign = 0;
-    if (v < 0) {
-        mag = 0 - mag;
-        sign = 1;
-    }
-    char digits[24];
-    uint32_t n = 0;
-    do {
-        uint64_t rem;
-        mag = kn_udivmod64(mag, 10, &rem);
-        digits[n++] = (char)('0' + (uint32_t)rem);
-    } while (mag != 0);
-    if (fill == '0') {
-        if (sign != 0) {
-            kn_putc('-');
-        }
-        pad(n + sign, width, '0');
-    } else {
-        pad(n + sign, width, ' ');
-        if (sign != 0) {
-            kn_putc('-');
-        }
-    }
-    while (n != 0) {
-        kn_putc(digits[--n]);
-    }
-}
-
-void kn_print_bool(bool b)
-{
-    kn_print_cstr(b ? "true" : "false");
-}
+extern void kn_print_cstr(const char *s); /* runtime/common/support.c */
+extern void kn_print_bytes(const uint8_t *p, uint32_t n);
+extern void kn_print_nl(void);
 
 /* ---- panic and exit --------------------------------------------------------------------- */
 

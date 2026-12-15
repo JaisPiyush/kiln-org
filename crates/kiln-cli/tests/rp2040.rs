@@ -129,3 +129,23 @@ fn every_example_checks_cleanly() {
     }
     assert!(n >= 1, "examples/ has no programs");
 }
+
+/// `println` goes out of UART0. There is no emulator for the RP2040 here, so this checks that the
+/// program builds and that the image really holds the UART's data register address and the
+/// crystal start-up.
+#[test]
+fn println_builds_for_the_pico_and_uses_uart0() {
+    let Some(tools) = tools_or_skip() else {
+        return;
+    };
+    let src = "fun main() {\n    println(\"hello {1 + 2}\")\n}\n";
+    let file = kiln_diag::SourceFile::new("hello.kn".to_string(), src.to_string());
+    let c = compile_to_c(&file, true).unwrap_or_else(|d| panic!("{d:?}"));
+    let dir = std::env::temp_dir().join(format!("kiln-rp2040-{}-uart", std::process::id()));
+    let b = rp2040::build(&tools, &c, &dir, "hello", &toolchain::CBuild::default()).unwrap();
+    let img = flash_image(&b.elf);
+    let has = |v: u32| img.windows(4).any(|w| w == v.to_le_bytes());
+    assert!(has(0x4003_4000), "the UART0 address is missing");
+    assert!(has(0x4002_4000), "the crystal oscillator address is missing");
+    assert!(img.len() <= 4096, "hello is {} bytes", img.len());
+}

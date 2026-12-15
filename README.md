@@ -54,7 +54,7 @@ The template has two `@test` functions below it that check the pin set-up on you
 
 ## What does not work yet
 
-`board.kn` files, `into_alt`, boards other than the Pico, `on` and `after` blocks, several tasks and priorities, generics, interfaces, floats in generated code, `kiln test --sim` and `--board`, release builds, `println` on the RP2040. Timing on the RP2040 is approximate because the chip runs on its ring oscillator. Every error has a page: `kiln explain E0302`.
+`board.kn` files, `into_alt`, boards other than the Pico, `on` and `after` blocks, several tasks and priorities, generics, interfaces, floats in generated code, `kiln test --sim` and `--board`, release builds, a PLL (the RP2040 runs at 12 MHz from its crystal). Nothing has run on a real Pico yet, including the UART output. Every error has a page: `kiln explain E0302`.
 
 ## Developing
 
