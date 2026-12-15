@@ -115,11 +115,41 @@ void kn_systick(void) { kn_ticks++; }
 
 uint32_t kn_rt_millis(void) { return kn_ticks; }
 
+static bool kn_timer_on;
+
 void kn_rt_timer_start(void)
 {
+    if (kn_timer_on) {
+        return;
+    }
+    kn_timer_on = true;
     SYST_RVR = (KN_CPU_HZ / 1000u) - 1u;
     SYST_CVR = 0;
     SYST_CSR = 7u; /* enable, interrupt, processor clock */
+}
+
+/* `delay(d)`: whole milliseconds sleep on the tick (never shorter than asked, up to a tick
+ * longer); the rest spins on SysTick's down-counter. */
+void kn_rt_delay_us(uint32_t us)
+{
+    kn_rt_timer_start();
+    uint32_t ms = us / 1000u;
+    us %= 1000u;
+    if (ms != 0) {
+        uint32_t end = kn_ticks + ms + 1u;
+        while ((int32_t)(kn_ticks - end) < 0) {
+            __asm__ volatile("wfi");
+        }
+    }
+    const uint32_t period = SYST_RVR + 1u;
+    uint32_t need = us * (KN_CPU_HZ / 1000000u);
+    uint32_t last = SYST_CVR;
+    uint32_t done = 0;
+    while (done < need) {
+        uint32_t now = SYST_CVR;
+        done += (now <= last) ? last - now : last + period - now;
+        last = now;
+    }
 }
 
 void kn_rt_wfi(void) { __asm__ volatile("wfi"); }

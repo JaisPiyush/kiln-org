@@ -273,6 +273,12 @@ impl Checker<'_> {
             Ty::Never,
         );
         add(self, "assert", vec![("condition", Ty::Bool)], Ty::Void);
+        add(
+            self,
+            "delay",
+            vec![("duration", Ty::Qty(Dim::Time))],
+            Ty::Void,
+        );
     }
 
     fn params_of(&mut self, params: &[Param]) -> Vec<ParamSig> {

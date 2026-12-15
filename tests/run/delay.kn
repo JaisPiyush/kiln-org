@@ -1,0 +1,13 @@
+// target: qemu
+// expect-stdout: start
+// expect-stdout: waited
+// expect-stdout: done
+fun main() {
+    println("start")
+    delay(3.ms)
+    delay(250.us)
+    delay(1.ms + 500.us)
+    println("waited")
+    delay(0.us)
+    println("done")
+}

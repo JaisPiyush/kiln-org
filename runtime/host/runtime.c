@@ -131,6 +131,7 @@ uint32_t kn_mock_last_write(uint32_t addr)
 
 /* `every` blocks do not run on the host. */
 void kn_rt_timer_start(void) {}
+void kn_rt_delay_us(uint32_t us) { (void)us; } /* tests do not wait */
 uint32_t kn_rt_millis(void) { return 0; }
 void kn_rt_wfi(void) {}
 

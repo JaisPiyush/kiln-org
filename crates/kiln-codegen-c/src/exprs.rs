@@ -1132,6 +1132,13 @@ impl Gen<'_> {
                 }
                 String::new()
             }
+            "delay" => {
+                if let Some(a) = args.first() {
+                    let d = self.rv_as(a.value, &Ty::Qty(kiln_check::Dim::Time));
+                    self.line(&format!("kn_rt_delay_us({d});"));
+                }
+                String::new()
+            }
             "panic" => {
                 if let Some(a) = args.first() {
                     let s = self.rv(a.value);

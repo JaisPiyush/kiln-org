@@ -15,6 +15,8 @@ The spec says `delay(500)` must not compile and `delay(500.ms)` must, that `ms` 
 5. **Not done:** derived units (`3.3.V / 10.kOhm` giving `mA`), units on non-literals (`n.ms` for a variable `n`), `Duration` over about 71 minutes, run-time overflow checks beyond the usual `u32` ones, and user-defined units.
 6. `bit` and `kbit` are not units in v0; they stay reserved for the integer `bit` method.
 
+7. **`delay(d: Duration)` is a built-in function**, as the spec's example needs. Whole milliseconds sleep on the SysTick tick (never shorter than asked, up to a tick longer); the remainder spins on SysTick's counter. Under `kiln test` it returns at once.
+
 ## Consequences
 
 - No new run-time code: quantities use the existing `u32` helpers, so the same overflow checks apply.

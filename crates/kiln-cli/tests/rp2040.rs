@@ -146,6 +146,9 @@ fn println_builds_for_the_pico_and_uses_uart0() {
     let img = flash_image(&b.elf);
     let has = |v: u32| img.windows(4).any(|w| w == v.to_le_bytes());
     assert!(has(0x4003_4000), "the UART0 address is missing");
-    assert!(has(0x4002_4000), "the crystal oscillator address is missing");
+    assert!(
+        has(0x4002_4000),
+        "the crystal oscillator address is missing"
+    );
     assert!(img.len() <= 4096, "hello is {} bytes", img.len());
 }
