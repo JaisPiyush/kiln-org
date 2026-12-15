@@ -6,13 +6,13 @@ One file per decision, numbered. The language spec is the source of truth and co
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [0001](0001-when-arms-and-line-continuation.md) | `.` and `else` at the start of a `when` arm do not continue the previous line | Proposed |
-| [0002](0002-newline-after-generics-and-type.md) | A newline after `>` or `type` ends a statement | Proposed |
-| [0003](0003-subjectless-when-arms-are-conditions.md) | Arms of a `when` without a subject are conditions | Proposed |
-| [0004](0004-v0-subset-follows-the-spec.md) | The v0 subset follows the spec's build plan, not the Grammar tab table | Proposed |
-| [0005](0005-literal-locals-have-open-types.md) | A local initialised from a bare literal takes its type from first use | Proposed |
-| [0006](0006-usize-is-32-bit-in-v0.md) | `usize` and `isize` are 32 bits in v0 | Proposed |
+| [0001](0001-when-arms-and-line-continuation.md) | `.` and `else` at the start of a `when` arm do not continue the previous line | Proposed, spec updated |
+| [0002](0002-newline-after-generics-and-type.md) | A newline after `>` or `type` ends a statement | Proposed, spec updated |
+| [0003](0003-subjectless-when-arms-are-conditions.md) | Arms of a `when` without a subject are conditions | Proposed, spec updated |
+| [0004](0004-v0-subset-follows-the-spec.md) | The v0 subset follows the spec's build plan, not the Grammar tab table | Proposed, spec updated |
+| [0005](0005-literal-locals-have-open-types.md) | A local initialised from a bare literal takes its type from first use | Proposed, spec updated |
+| [0006](0006-usize-is-32-bit-in-v0.md) | `usize` and `isize` are 32 bits in v0 | Proposed, spec updated |
 | [0007](0007-val-needs-a-value-in-v0.md) | `val` without a value is an error in v0 | Proposed |
 | [0008](0008-error-code-numbering.md) | Error code ranges | Proposed |
 | [0009](0009-saturating-multiply-assignment.md) | Add `*\|=` for symmetry with `+\|=` and `-\|=` | Proposed |
-| [0010](0010-c-backend-shape.md) | How the v0 C backend is built: no KIR, inline `defer`, error codes, runtime routines | Proposed |
+| [0010](0010-c-backend-shape.md) | How the v0 C backend is built: no KIR, inline `defer`, error codes, runtime routines | Proposed, spec updated |

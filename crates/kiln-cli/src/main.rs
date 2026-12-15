@@ -9,7 +9,8 @@ const USAGE: &str = "usage: kiln parse [--ast] <file.kn>...
        kiln check <file.kn>...
        kiln emit-c <file.kn>            print the generated C
        kiln build <file.kn> [-o out]    build an ELF for the emulated Cortex-M0
-       kiln run <file.kn>               build it and run it in QEMU";
+       kiln run <file.kn>               build it and run it in QEMU
+       kiln explain <E0xxx>             print the page for an error code";
 
 fn main() -> ExitCode {
     std::panic::set_hook(Box::new(|info| {
@@ -23,6 +24,7 @@ fn main() -> ExitCode {
         Some("emit-c") => emit_c_command(&args[1..]),
         Some("build") => build_command(&args[1..], false),
         Some("run") => build_command(&args[1..], true),
+        Some("explain") => explain_command(&args[1..]),
         _ => {
             eprintln!("{USAGE}");
             ExitCode::from(2)
@@ -172,6 +174,25 @@ fn build_command(args: &[String], run: bool) -> ExitCode {
         Err(e) => {
             eprintln!("{e}");
             ExitCode::from(3)
+        }
+    }
+}
+
+fn explain_command(args: &[String]) -> ExitCode {
+    let [code] = args else {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    };
+    match kiln_cli::explain(code) {
+        Some(page) => {
+            print!("{page}");
+            ExitCode::SUCCESS
+        }
+        None => {
+            eprintln!(
+                "no error has the code `{code}`; the codes are listed in docs/errors/README.md"
+            );
+            ExitCode::from(1)
         }
     }
 }

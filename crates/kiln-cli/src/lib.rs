@@ -3,6 +3,19 @@
 
 pub mod toolchain;
 
+mod pages {
+    include!(concat!(env!("OUT_DIR"), "/error_pages.rs"));
+}
+
+/// The documentation page for an error code such as `E0302`, if there is one.
+pub fn explain(code: &str) -> Option<&'static str> {
+    let code = code.to_ascii_uppercase();
+    pages::PAGES
+        .iter()
+        .find(|(c, _)| *c == code)
+        .map(|(_, text)| *text)
+}
+
 use kiln_diag::{Diagnostic, SourceFile, render};
 
 /// Reads a file the way every command does: UTF-8, with `\r\n` turned into `\n`.
