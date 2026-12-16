@@ -12,7 +12,7 @@
 
 This document tells a verification team how to decide whether Kiln v0 is complete according to the design. It lists what v0 must do, how to test each requirement, what result counts as a pass, and which requirements cannot be tested yet because the feature or the test tooling does not exist. It is written so that someone who did not build Kiln can run every step.
 
-Read sections 2 and 3 first. Run section 5 (automated tests) and section 6 (installation and first run) before anything else, because they show quickly whether the build under test is sound. Sections 7 to 11 are the detailed test procedures. Section 12 is the report you hand back. **Section 4 is the honest list of places where the design asks for something that does not exist**: do not mark those requirements "failed", mark them "not implemented" so the owner can decide, and attach the evidence.
+**To test by hand in the Renode simulator, with no board, follow `docs/verification/renode-getting-started.md`:** a getting-started tutorial in which you write the programs yourself, plus a section on Embench benchmarks. It does not replace section 8 (the real board), but it checks the generated machine code, interrupts and timing first, and it is where to start. Read sections 2 and 3 first. Run section 5 (automated tests) and section 6 (installation and first run) before anything else, because they show quickly whether the build under test is sound. Sections 7 to 11 are the detailed test procedures. Section 12 is the report you hand back. **Section 4 is the honest list of places where the design asks for something that does not exist**: do not mark those requirements "failed", mark them "not implemented" so the owner can decide, and attach the evidence.
 
 Status words used throughout:
 
@@ -98,9 +98,15 @@ These are facts about the repository at the time of writing, checked by search a
 | Windows serial port (`COMn`) log reading | **Not implemented** |
 | 125 MHz PLL setting (RP2040 v0.x) | **Not implemented** by design: v0 has one clock setting, 12 MHz from the crystal |
 
+### 4.2a Known defects found while preparing the Renode guide
+
+| Defect | Detail |
+| --- | --- |
+| `catch` result discarded | `f() catch e { println("x"); 0 }` as a statement generates C that fails `-Werror` (`variable 'kn_t4' set but not used`), so the program does not build. The design requires warning-clean C (5.3). Reproduce with a function returning `E!u8` and the call above in `main`. Workaround: use the value. A fix was written and then reverted at the owner's request; re-apply it if wanted (add `(void)tmp;` after the catch lowering in `crates/kiln-codegen-c/src/exprs.rs`). |
+
 ### 4.3 Never run on hardware
 
-Nothing in this repository has run on a Raspberry Pi Pico. The XOSC start-up, UART baud divisors, SysTick timing, boot2 and the flash image are checked only by build tests, by disassembly, and by QEMU (which has no RP2040 model, so the RP2040 start-up code itself is never emulated). Section 8 is the first real test of all of these.
+Nothing in this repository has run on a Raspberry Pi Pico. The XOSC start-up, UART baud divisors, SysTick timing, boot2 and the flash image are checked only by build tests, by disassembly, and by QEMU (which has no RP2040 model, so the RP2040 start-up code itself is never emulated). Section 8 is the first real test of all of these. The Renode guide (`renode-getting-started.md`) runs the same machine code on a simulated Cortex-M0+ with a hand-described RP2040: it checks program logic, interrupts and simulated-time behaviour, but its clock and pin blocks are stand-ins, so it cannot replace the board run. Renode 1.17.1 ships no Pico model; the guide has you write a minimal one.
 
 ## 5. Quick start for the verification team
 
@@ -600,6 +606,9 @@ time kiln test tests/host/gpio.kn
 The design says host tests run "in milliseconds". The runner compiles C with clang and runs one process per test, so the figure is dominated by the compile. Baseline: 0.34 s for four tests. Record it. If the owner wants milliseconds, a cached build is needed.
 
 ### 10.6 Code speed (design: output speed matches C)
+
+The Embench route, with instruction counts from Renode, is in `renode-getting-started.md` section 8; it also explains the licence issue (Embench is GPL-3.0, so ports must not be committed here) and why v0 results are not a fair verdict on speed (debug mode only, checks always on).
+
 
 The design claims "output speed matches C". No benchmark exists. Write the same CRC-32 or prime sieve in hand-written C and in Kiln, compile both with the same clang flags for the host, and compare run times over 10⁷ iterations. Report the ratio: a ratio near 1.0 supports the claim; checks that Kiln adds (bounds and overflow checks in debug) will make the Kiln version slower, so report separately with checks on.
 
