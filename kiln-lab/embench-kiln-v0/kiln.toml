@@ -1,0 +1,6 @@
+[package]
+name = "embench-kiln-v0"
+version = "0.1.0"
+
+[target]
+board = "rp2040-pico"

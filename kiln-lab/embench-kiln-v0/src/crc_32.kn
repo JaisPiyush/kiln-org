@@ -1,0 +1,88 @@
+// Port of Embench's crc32 benchmark (src/crc32/crc_32.c): the 32-bit CRC
+// (ANSI X3.66, polynomial 0xEDB88320) of 1024 pseudo-random bytes.
+
+// This scale factor is changed to equalise the runtime of the benchmarks.
+val LOCAL_SCALE_FACTOR: u32 = 170
+val GLOBAL_SCALE_FACTOR: u32 = 1
+
+// Embench's own random number generator (support/beebsc.c), so the bytes do
+// not depend on any library. The seed only ever uses 31 bits.
+// The C code computes (seed * 1103515245 + 12345) & 0x7FFFFFFF with wrapping
+// arithmetic. Kiln checks overflow, so the multiply is split into 16-bit
+// halves (1103515245 = 0x41C6_4E6D) and every step fits in a u32.
+static mut seed: u32 = 0
+
+fun srand_beebs(new_seed: u32) {
+    seed = new_seed
+}
+
+fun rand_beebs(): u32 {
+    val s_hi: u32 = seed >> 16
+    val s_lo: u32 = seed & 0xFFFF
+    val low: u32 = (s_lo * 0x4E6D) & 0x7FFFFFFF
+    val mid: u32 = (s_hi * 0x4E6D + s_lo * 0x41C6) & 0x7FFF
+    seed = (low + (mid << 16) + 12345) & 0x7FFFFFFF
+    return seed >> 16
+}
+
+// The table of feedback terms, built while compiling and placed in flash.
+fun make_crc_table(poly: u32): Array<u32, 256> {
+    var t: Array<u32, 256>
+    for i in 0..<256 {
+        var c: u32 = i as u32
+        for k in 0..<8 {
+            if c & 1 == 1 {
+                c = (c >> 1) ^ poly
+            } else {
+                c = c >> 1
+            }
+        }
+        t[i] = c
+    }
+    return t
+}
+
+val CRC_32_TAB = comptime make_crc_table(0xEDB88320)
+
+fun updc32(octet: u32, crc: u32): u32 {
+    return CRC_32_TAB[((crc ^ (octet & 0xFF)) & 0xFF) as usize] ^ (crc >> 8)
+}
+
+fun crc32pseudo(): u32 {
+    var oldcrc32: u32 = 0xFFFFFFFF
+    for i in 0..<1024 {
+        oldcrc32 = updc32(rand_beebs(), oldcrc32)
+    }
+    return ~oldcrc32
+}
+
+fun initialise_benchmark() {
+}
+
+fun benchmark_body(lsf: u32, gsf: u32): i32 {
+    var r: u32 = 0
+    for lsf_cnt in 0..<lsf {
+        for gsf_cnt in 0..<gsf {
+            srand_beebs(0)
+            r = crc32pseudo()
+        }
+    }
+    return (r % 32768) as i32
+}
+
+fun warm_caches(heat: u32) {
+    benchmark_body(1, heat)
+}
+
+fun benchmark(): i32 {
+    return benchmark_body(LOCAL_SCALE_FACTOR, GLOBAL_SCALE_FACTOR)
+}
+
+fun verify_benchmark(r: i32): bool {
+    return r == 11433
+}
+
+@test
+fun crc32_matches_embench_result() {
+    assert(verify_benchmark(benchmark_body(1, 1)))
+}
