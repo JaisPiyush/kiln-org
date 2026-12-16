@@ -944,11 +944,6 @@ impl Gen<'_> {
             self.indent -= 1;
         }
         self.line("}");
-        if has_value {
-            // The value may be thrown away (`f() catch e { … }` as a statement); the strict
-            // warning flags reject a temporary that is set and never read.
-            self.line(&format!("(void){res};"));
-        }
         self.f.dead = false;
         res
     }
