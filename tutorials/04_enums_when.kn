@@ -1,0 +1,53 @@
+// Tutorial 4: enums and exhaustive `when`
+//
+// What you learn: enums, `when` as an expression, the compiler checking that every case is
+//                 handled.
+// What to see:    a traffic light state machine.
+//
+// target: qemu rp2040
+// expect-stdout: red -> green (30 s)
+// expect-stdout: green -> yellow (25 s)
+// expect-stdout: yellow -> red (5 s)
+// expect-stdout: cycle takes 60 s
+enum Light { Red, Green, Yellow }
+
+fun next(l: Light): Light {
+    return when l {
+        .Red -> .Green
+        .Green -> .Yellow
+        .Yellow -> .Red
+    }
+}
+
+fun seconds(l: Light): u32 {
+    return when l {
+        .Red -> 30
+        .Green -> 25
+        .Yellow -> 5
+    }
+}
+
+fun name(l: Light): Slice<u8> {
+    return when l {
+        .Red -> "red"
+        .Green -> "green"
+        .Yellow -> "yellow"
+    }
+}
+
+fun main() {
+    var light = Light.Red
+    var total: u32 = 0
+    var i: u32 = 0
+    while i < 3 {
+        val upcoming = next(light)
+        println("{name(light)} -> {name(upcoming)} ({seconds(light)} s)")
+        total += seconds(light)
+        light = upcoming
+        i += 1
+    }
+    println("cycle takes {total} s")
+}
+
+// Try it: add a `Flashing` variant to `Light` and rebuild. Every `when` that forgot it is an
+// error pointing at the missing case, so the state machine cannot silently skip a state.

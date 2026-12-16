@@ -1,0 +1,43 @@
+// Tutorial 5: errors as values, `try`, `catch` and `defer`
+//
+// What you learn: error sets, `E!T`, `try` to pass an error up, `catch` to handle it,
+//                 `defer` to clean up on every path.
+// What to see:    "cleanup" printed once per call, whether it succeeds or fails.
+//
+// target: qemu rp2040
+// expect-stdout: reading 5
+// expect-stdout: cleanup
+// expect-stdout: value 10
+// expect-stdout: reading 0
+// expect-stdout: cleanup
+// expect-stdout: failed: Nack
+// expect-stdout: fallback 99
+error BusError { Nack, Timeout }
+
+fun read_register(reg: u8): BusError!u8 {
+    if reg == 0 { return error.Nack }
+    return reg * 2
+}
+
+fun sensor(reg: u8): BusError!u8 {
+    println("reading {reg}")
+    defer println("cleanup")
+    val raw = try read_register(reg)     // an error here returns from `sensor` at once
+    return raw
+}
+
+fun main() {
+    val ok = sensor(5) catch 0
+    println("value {ok}")
+
+    sensor(0) catch e {
+        println("failed: {e}")
+        0
+    }
+
+    val fallback = read_register(0) ?: 99    // `?:` supplies a default on failure
+    println("fallback {fallback}")
+}
+
+// Try it: remove `catch 0` from the first call. The compiler requires you to say what happens
+// when `sensor` fails.

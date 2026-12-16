@@ -1,0 +1,28 @@
+// Tutorial 1: Hello, Kiln
+//
+// What you learn: `fun main`, `println`, string interpolation with `{...}`, `val` and `var`.
+// How to run:     kiln run tutorials/01_hello.kn           (QEMU)
+//                 renode/run-tutorial.sh 01_hello           (Renode, RP2040 board)
+// What to see:    the four lines below, in this order.
+//
+// target: qemu rp2040
+// expect-stdout: hello from Kiln
+// expect-stdout: 6 * 7 = 42
+// expect-stdout: counter is 3
+// expect-stdout: done
+fun main() {
+    println("hello from Kiln")
+
+    val product = 6 * 7              // `val` cannot change
+    println("6 * 7 = {product}")
+
+    var counter: u32 = 0             // `var` can
+    while counter < 3 {
+        counter += 1
+    }
+    println("counter is {counter}")
+    println("done")
+}
+
+// Try it: change `3` to `300000`. The program still finishes, and each run prints the same
+// text, because Kiln has no undefined behaviour and no hidden randomness.
